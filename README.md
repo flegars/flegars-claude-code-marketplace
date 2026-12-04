@@ -220,6 +220,23 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 
 **Pré-requis** — Au moins l'une des sources doit être accessible : `gh` CLI authentifiée pour GitHub, MCP `devops` ou `az` CLI pour Azure DevOps, ou un fichier `.md` local, ou un markdown collé.
 
+### [`debug-toolkit`](./plugins/debug-toolkit)
+
+> Boîte à outils de recherche et de résolution de bugs. Premier outil : diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention.
+
+**À quoi ça sert** — Regrouper dans un même plugin les outils dédiés à la chasse aux bugs. Il embarque aujourd'hui le skill `debug-runbook`. Les incidents de données récurrents (doublon créé par une synchro, identifiant externe devenu invalide, entité jamais créée dans un système aval) se corrigent souvent à la main en base, selon une procédure que seuls quelques développeurs connaissent. Le plugin s'appuie sur un **runbook versionné dans le dépôt du projet** (`docs/debug/runbook-*.md`) : il reconnaît la fiche qui correspond au symptôme décrit, déroule le diagnostic, puis la résolution. Chaque intervention complète le runbook, qui devient le cahier des charges d'un futur outil d'intervention qui évitera la connexion directe à la base. Le contenu métier (tables, flux, procédures) reste dans le dépôt du projet, jamais dans le plugin.
+
+**Ce que ça apporte :**
+
+- **Slash command `/debug-runbook`** (forme complète : `/debug-toolkit:debug-runbook`) — Flow en 4 phases :
+  1. **Localisation** — Recherche du runbook du projet (`docs/debug/runbook-*.md`), proposition d'en créer un s'il n'existe pas
+  2. **Reconnaissance** — Rapprochement du symptôme avec une fiche `BUG-NN`, suivi des fiches liées (même cause racine), refus de forcer un incident dans une fiche voisine
+  3. **Déroulé** — Requêtes de lecture d'abord, écriture seulement après lecture du diagnostic : SQL paramétré, encadré `BEGIN` / contrôle / `COMMIT` ou `ROLLBACK`, ciblé par uuid, nombre de lignes attendu annoncé. **Claude n'écrit jamais en base** : il produit la requête, l'humain l'exécute
+  4. **Enrichissement** — Mise à jour de la fiche existante (questions ouvertes résolues, points d'attention découverts) ou entretien en 5 questions pour un incident nouveau, puis ajout d'une fiche ancrée dans le code
+- **Template de fiche figé** (`references/fiche-template.md`) — Services / Déclencheur / Fréquence / Lien, puis Symptôme, Flux, Cause identifiée, Diagnostic, Résolution manuelle, Outillage existant, Points d'attention, Ce que l'outil d'intervention devrait proposer (détection, actions, garde-fous), Questions ouvertes.
+
+**Quand l'utiliser** — Dès qu'un incident de données en production se présente (« j'ai encore le bug de … », « un commercial me remonte que … »), pour suivre la procédure éprouvée au lieu de la réinventer. Ou pour documenter un incident qu'on vient de corriger à la main, afin que le suivant ne reparte pas de zéro.
+
 ## Structure
 
 ```
@@ -313,15 +330,24 @@ flegars-claude-code-marketplace/
 │   │       └── daily-activity/
 │   │           ├── SKILL.md
 │   │           └── metadata.json
-│   └── us-developer/
+│   ├── us-developer/
+│   │   ├── .claude-plugin/
+│   │   │   └── plugin.json
+│   │   ├── agents/
+│   │   │   ├── us-analyst.md
+│   │   │   └── us-reviewer.md
+│   │   ├── commands/
+│   │   │   └── develop-us.md
+│   │   └── README.md
+│   └── debug-toolkit/
 │       ├── .claude-plugin/
 │       │   └── plugin.json
-│       ├── agents/
-│       │   ├── us-analyst.md
-│       │   └── us-reviewer.md
-│       ├── commands/
-│       │   └── develop-us.md
-│       └── README.md
+│       └── skills/
+│           └── debug-runbook/
+│               ├── SKILL.md
+│               ├── metadata.json
+│               └── references/
+│                   └── fiche-template.md   # template de fiche incident figé
 └── README.md
 ```
 
