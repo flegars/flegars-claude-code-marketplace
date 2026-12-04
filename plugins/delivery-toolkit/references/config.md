@@ -1,6 +1,6 @@
 # Configuration : `.claude/delivery-toolkit.json`
 
-Fichier **optionnel**, placé dans le repo concerné (pas dans le plugin) et partagé par les quatre skills. Sans
+Fichier **optionnel**, placé dans le repo concerné (pas dans le plugin) et partagé par les cinq skills. Sans
 lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remote `origin`.
 
 ```json
@@ -19,6 +19,11 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
   },
   "pull_request": {
     "draft": true
+  },
+  "commit": {
+    "split_threshold_lines": 200,
+    "split_threshold_files": 10,
+    "long_lived_branches": ["main", "master", "develop"]
   },
   "deploy": {
     "environments": [
@@ -51,13 +56,21 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
 |---|---|---|
 | `sensitive_paths` | `[]` | Préfixes ou motifs glob : un changement dessus après approbation rend une nouvelle review **recommandée**. |
 | `re_review_threshold_lines` | `30` | Lignes de code modifiées depuis l'approbation au-delà desquelles une nouvelle review est **recommandée**. |
-| `branch_pattern` | `^(feature\|feat\|fix\|hotfix\|bugfix\|chore\|docs\|refactor\|test\|ci\|perf\|build\|release)/[^/]+/.+$` | Regex de la convention de nommage de branche (`{type}/{nom}/{description}` par défaut). |
+| `branch_pattern` | `^(feature\|feat\|fix\|hotfix\|bugfix\|chore\|docs\|refactor\|test\|ci\|perf\|build\|release)/[^/]+/.+$` | Regex de la convention de nommage de branche (`{type}/{nom}/{description}` par défaut). Utilisée aussi par `/create-commit` pour nommer la branche, **seulement si elle est renseignée** dans ce fichier. |
 
 ## `pull_request` — `/create-pull-request`
 
 | Clé | Défaut | Rôle |
 |---|---|---|
 | `draft` | `true` | Ouvre la PR en draft. `--draft` / `--ready` restent prioritaires. |
+
+## `commit` — `/create-commit`
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `split_threshold_lines` | `200` | Lignes modifiées (ajouts + suppressions) au-delà desquelles le diff est signalé comme gros : le skill cherche alors un découpage en étapes. Un diff qui mélange plusieurs intentions est découpé quelle que soit sa taille. |
+| `split_threshold_files` | `10` | Même seuil, en nombre de fichiers. |
+| `long_lived_branches` | `["main", "master", "develop"]` | Branches sur lesquelles on ne committe pas directement : une branche de travail est créée d'abord. La branche par défaut du remote et `base` s'y ajoutent toujours. |
 
 ## `deploy` — `/deployment-status`
 

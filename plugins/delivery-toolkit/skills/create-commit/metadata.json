@@ -1,0 +1,20 @@
+{
+  "name": "create-commit",
+  "displayName": "Create commit",
+  "description": "Crée la branche de travail aux conventions du repo si besoin, puis un ou plusieurs commits découpés selon la taille et la cohérence du diff, avec des messages au style du repo",
+  "version": "3.1.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": [
+    "commit",
+    "conventional-commits",
+    "branch",
+    "branch-naming",
+    "atomic-commits",
+    "git"
+  ],
+  "category": "Engineering",
+  "updatedAt": "2026-12-04"
+}

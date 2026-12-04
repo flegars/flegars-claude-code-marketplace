@@ -4,6 +4,20 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement
 
 Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
 
+## [3.1.0] — 2026-12-04
+
+### Ajouté
+
+- **`/create-commit`** : crée une branche de travail si on est sur une branche longue durée (nom selon les
+  `CLAUDE.md` / `CONTRIBUTING.md`, `insights.branch_pattern` s'il est configuré, la forme des branches
+  existantes), puis un ou plusieurs commits découpés selon la taille et la cohérence du diff, avec des messages
+  au style du repo. Ne committe que l'index s'il contient quelque chose (parties non indexées préservées),
+  sinon tout le working tree ; aperçu avant d'appliquer, hooks toujours exécutés et index restauré en cas de
+  refus, refus si le diff a bougé depuis la collecte, jamais de push. Script `scripts/commit.py`
+  (`collect` / `apply`).
+- Section `commit` de la configuration : `split_threshold_lines`, `split_threshold_files`,
+  `long_lived_branches`.
+
 ## [3.0.0] — 2026-12-04
 
 Le plugin `pr-reviewer` devient **`delivery-toolkit`** : il accompagne la livraison d'une PR de la review au

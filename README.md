@@ -86,18 +86,26 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 
 ### [`delivery-toolkit`](./plugins/delivery-toolkit)
 
-> Boîte à outils de livraison d'une PR, de son ouverture au déploiement : création de la PR aux conventions du repo, review de code en commentaires inline, fiche d'état de la PR avec verdict « faut-il redemander une review ? », puis suivi et analyse du déploiement dans chaque environnement.
+> Boîte à outils de livraison d'une PR, du premier commit au déploiement : branche de travail et commits découpés aux conventions du repo, création de la PR aux conventions du repo, review de code en commentaires inline, fiche d'état de la PR avec verdict « faut-il redemander une review ? », puis suivi et analyse du déploiement dans chaque environnement.
 
 > ⚠️ **v3.0.0 — renommage.** Ce plugin s'appelait `pr-reviewer`. Le désinstaller (`/plugin uninstall pr-reviewer@flegars-perso-marketplace`), puis `/plugin install delivery-toolkit@flegars-perso-marketplace`. La configuration devient `.claude/delivery-toolkit.json` (organisée en sections) et le marqueur des commentaires change : une PR déjà relue en v2 recevra de nouveaux commentaires au prochain passage. Détail dans la [migration depuis `pr-reviewer` 2.x](./plugins/delivery-toolkit/CHANGELOG.md#migration-depuis-pr-reviewer-2x).
 
-**À quoi ça sert** — Suivre une PR jusqu'en production sans changer d'outil. Quatre points d'entrée, qui partagent la détection de plateforme et la configuration :
+**À quoi ça sert** — Suivre une PR jusqu'en production sans changer d'outil. Cinq points d'entrée, qui partagent la détection de plateforme et la configuration :
 
+- **Committer** — `/create-commit` : une branche de travail nommée selon la convention du projet si on est sur `main` / `develop`, puis un ou plusieurs commits découpés selon la taille et la cohérence du diff.
 - **Ouvrir** — `/create-pull-request` : la PR de la branche courante, avec un titre et une description aux conventions du repo, qui rappellent les issues évoquées pendant le développement.
 - **Relire** — `/review-pr` : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
 - **Faire le point** — `/pr-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
 - **Suivre la mise en production** — `/deployment-status` : dans quels environnements le changement est arrivé, et comment ils se portent depuis.
 
 **Ce que ça apporte :**
+
+#### Commits — `/create-commit [--single] [--all|--staged] [--branch <nom>] [--dry-run] [--yes]`
+
+- **Branche de travail si besoin** — sur une branche longue durée (`main`, `master`, `develop`, branche par défaut, `base` ; liste configurable) ou en HEAD détaché, une branche est créée depuis HEAD avant de committer. Son nom suit, dans l'ordre : les règles des `CLAUDE.md` / `CONTRIBUTING.md`, `insights.branch_pattern` s'il est configuré, la forme dominante des branches existantes, et à défaut `{type}/{description}`. Un ticket évoqué dans la conversation y figure si la convention le prévoit.
+- **Un ou plusieurs commits** — un commit par intention (feature, refactoring préparatoire, correctif au passage, dépendances, doc…), même dans un petit diff ; un gros diff homogène n'est découpé qu'en étapes qui tiennent seules (seuils `commit.split_threshold_lines` / `split_threshold_files`). Restent ensemble : le code et ses tests, manifest et lockfile, entité et migration, les deux chemins d'un renommage. Fondations d'abord.
+- **Messages au style du repo** — Conventional Commits et scope si l'historique ou commitlint les montrent, langue des commits existants, sujet à l'impératif ≤ 72 caractères, corps seulement pour le « pourquoi ».
+- **Sûr** — ne committe que l'index s'il contient quelque chose (les parties non indexées d'un fichier restent intactes), sinon tout le working tree, non suivis inclus et listés ; aperçu avant d'appliquer (`--yes` pour s'en passer) ; hooks toujours exécutés (jamais `--no-verify`), index restauré si un hook refuse un commit ; refuse d'appliquer si le diff a bougé depuis la rédaction ; jamais de push, d'amend ni de rebase.
 
 #### Création de PR — `/create-pull-request [--base <branche>] [--draft|--ready] [--platform github|ado|gitlab|local] [--dry-run] [--yes]`
 
@@ -160,6 +168,7 @@ GitHub, lecture seule.
   "review":   { "regression_window_days": 14, "max_inline_comments": 15 },
   "insights": { "sensitive_paths": ["migrations/"], "re_review_threshold_lines": 30 },
   "pull_request": { "draft": true },
+  "commit": { "split_threshold_lines": 200, "split_threshold_files": 10 },
   "deploy": {
     "environments": [
       { "name": "recette", "github_environment": "staging" },
@@ -174,7 +183,7 @@ Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `ori
 
 **Tests** — `python3 -m unittest discover -s plugins/delivery-toolkit/tests`.
 
-**Quand l'utiliser** — `/create-pull-request` quand la branche est prête à être proposée, pour ne plus rédiger la PR à la main ni oublier un ticket. `/review-pr` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pr-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
+**Quand l'utiliser** — `/create-commit` à la fin d'un développement (ou d'une étape), pour obtenir une branche correctement nommée et un historique lisible commit par commit sans le composer à la main. `/create-pull-request` quand la branche est prête à être proposée, pour ne plus rédiger la PR à la main ni oublier un ticket. `/review-pr` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pr-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
 
 ### [`codebase-toolkit`](./plugins/codebase-toolkit)
 
@@ -338,19 +347,26 @@ flegars-claude-code-marketplace/
 │   │   ├── agents/
 │   │   │   └── pr-reviewer.md          # cœur de review, sans référence de plateforme
 │   │   ├── references/
-│   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 4 skills
+│   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 5 skills
 │   │   ├── scripts/                    # premier plugin à mutualiser des scripts entre skills
+│   │   │   ├── commit.py               # /create-commit : collect / apply
 │   │   │   ├── pull_request.py         # /create-pull-request : collect / create
 │   │   │   ├── review.py               # /review-pr : collect / publish
 │   │   │   ├── insights.py             # /pr-insights : collect
 │   │   │   ├── deploy.py               # /deployment-status : collect
 │   │   │   └── dtk/
+│   │   │       ├── commit/             # périmètre du diff, validation et application du plan de commits
 │   │   │       ├── platforms/          # détection, adaptateurs github / ado / gitlab / local, lecteur GitHub
 │   │   │       ├── pull_request/       # issues mentionnées, conventions du repo, état du push
 │   │   │       ├── review/             # diff, sélection, régression, rendu
 │   │   │       ├── insights/           # métadonnées, verdict de nouvelle review
 │   │   │       └── deploy/             # statut par environnement
 │   │   ├── skills/
+│   │   │   ├── create-commit/
+│   │   │   │   ├── SKILL.md
+│   │   │   │   ├── metadata.json
+│   │   │   │   └── references/
+│   │   │   │       └── commit-rules.md     # nom de branche, découpage, messages
 │   │   │   ├── create-pull-request/
 │   │   │   │   ├── SKILL.md
 │   │   │   │   ├── metadata.json

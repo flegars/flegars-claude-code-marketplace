@@ -187,6 +187,11 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config["insights"]["re_review_threshold_lines"], 30)
         self.assertEqual(DEFAULTS["review"]["max_inline_comments"], 15)
 
+    def test_commit_section(self):
+        config = self._load({"commit": {"long_lived_branches": ["trunk"]}})
+        self.assertEqual(config["commit"], {"split_threshold_lines": 200, "split_threshold_files": 10,
+                                            "long_lived_branches": ["trunk"]})
+
     def test_v2_flat_keys_are_rejected(self):
         with self.assertRaisesRegex(ConfigError, "max_inline_comments"):
             self._load({"max_inline_comments": 5})
@@ -196,7 +201,9 @@ class ConfigTest(unittest.TestCase):
                         {"insights": {"branch_pattern": "("}},
                         {"deploy": {"environments": [{"github_environment": "prod"}]}},
                         {"deploy": {"environments": [{"name": "prod", "url": "x"}]}},
-                        {"deploy": {"sentry": {"org": "o"}}}):
+                        {"deploy": {"sentry": {"org": "o"}}},
+                        {"commit": {"split_threshold_lines": "200"}},
+                        {"commit": {"long_lived_branches": "main"}}):
             with self.assertRaises(ConfigError, msg=payload):
                 self._load(payload)
 

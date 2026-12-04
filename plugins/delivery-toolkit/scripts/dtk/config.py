@@ -21,6 +21,11 @@ DEFAULTS = {
     "pull_request": {
         "draft": True,
     },
+    "commit": {
+        "split_threshold_lines": 200,
+        "split_threshold_files": 10,
+        "long_lived_branches": ["main", "master", "develop"],
+    },
     "deploy": {
         "environments": [],
         "sentry": None,
@@ -69,17 +74,37 @@ def _check_deploy(deploy: dict) -> None:
         _check_keys(sentry, SENTRY_KEYS, "deploy.sentry")
 
 
-def load_config(repo_root: Path) -> dict:
-    config = copy.deepcopy(DEFAULTS)
+def _check_commit(commit: dict) -> None:
+    for key in ("split_threshold_lines", "split_threshold_files"):
+        _positive_int(commit, key)
+    branches = commit.get("long_lived_branches", [])
+    if not isinstance(branches, list) or not all(isinstance(b, str) and b for b in branches):
+        raise ConfigError("commit.long_lived_branches doit être une liste de noms de branche.")
+
+
+def _read_raw(repo_root: Path) -> dict | None:
     path = repo_root / CONFIG_RELATIVE_PATH
     if not path.is_file():
-        return config
+        return None
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as error:
         raise ConfigError(f"{CONFIG_RELATIVE_PATH} n'est pas un JSON valide : {error}") from error
     if not isinstance(raw, dict):
         raise ConfigError(f"{CONFIG_RELATIVE_PATH} doit contenir un objet JSON.")
+    return raw
+
+
+def is_configured(repo_root: Path, section: str, key: str) -> bool:
+    raw = _read_raw(repo_root) or {}
+    return isinstance(raw.get(section), dict) and key in raw[section]
+
+
+def load_config(repo_root: Path) -> dict:
+    config = copy.deepcopy(DEFAULTS)
+    raw = _read_raw(repo_root)
+    if raw is None:
+        return config
     _check_keys(raw, DEFAULTS, str(CONFIG_RELATIVE_PATH))
     review = _check_section(raw, "review")
     for key in ("regression_window_days", "max_inline_comments"):
@@ -98,6 +123,8 @@ def load_config(repo_root: Path) -> dict:
         raise ConfigError("pull_request.draft doit être un booléen.")
     deploy = _check_section(raw, "deploy")
     _check_deploy(deploy)
+    commit = _check_section(raw, "commit")
+    _check_commit(commit)
     for key in ("platform", "host", "base"):
         if key in raw:
             config[key] = raw[key]
@@ -105,4 +132,5 @@ def load_config(repo_root: Path) -> dict:
     config["insights"].update(insights)
     config["pull_request"].update(pull_request)
     config["deploy"].update(deploy)
+    config["commit"].update(commit)
     return config

@@ -25,12 +25,12 @@
     {
       "name": "delivery-toolkit",
       "source": "./plugins/delivery-toolkit",
-      "description": "Boîte à outils de livraison : création de PR / MR aux conventions du repo avec rappel des issues mentionnées, review de code en commentaires inline (GitHub, Azure DevOps, GitLab, local), fiche d'état d'une PR avec verdict « faut-il redemander une review ? », et suivi des déploiements par environnement avec analyse de santé (GitHub Deployments, tags / releases, runs Actions, Sentry)",
-      "version": "3.0.0",
+      "description": "Boîte à outils de livraison : branche de travail et commits découpés aux conventions du repo, création de PR / MR aux conventions du repo avec rappel des issues mentionnées, review de code en commentaires inline (GitHub, Azure DevOps, GitLab, local), fiche d'état d'une PR avec verdict « faut-il redemander une review ? », et suivi des déploiements par environnement avec analyse de santé (GitHub Deployments, tags / releases, runs Actions, Sentry)",
+      "version": "3.1.0",
       "author": {
         "name": "Florian Legars"
       },
-      "keywords": ["pull-request", "merge-request", "pr-template", "code-review", "inline-comments", "pr-metadata", "re-review", "deployment", "release", "environments", "github-actions", "sentry", "github", "azure-devops", "gitlab"],
+      "keywords": ["commit", "conventional-commits", "pull-request", "merge-request", "pr-template", "code-review", "inline-comments", "pr-metadata", "re-review", "deployment", "release", "environments", "github-actions", "sentry", "github", "azure-devops", "gitlab"],
       "category": "engineering"
     },
     {

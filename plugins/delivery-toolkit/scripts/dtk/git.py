@@ -6,8 +6,9 @@ class GitError(Exception):
     pass
 
 
-def git(*args: str, cwd: Path | None = None, check: bool = True) -> str:
-    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True)
+def git(*args: str, cwd: Path | None = None, check: bool = True, env: dict | None = None,
+        input: str | None = None) -> str:
+    result = subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, env=env, input=input)
     if check and result.returncode != 0:
         raise GitError(f"git {' '.join(args)} : {result.stderr.strip()}")
     return result.stdout
