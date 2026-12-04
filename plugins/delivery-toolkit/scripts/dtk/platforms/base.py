@@ -1,4 +1,5 @@
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -76,6 +77,30 @@ class Adapter:
             return {"dry_run": True, "payloads": payloads, "results": []}
         results = [self.send(payload, context) for payload in payloads]
         return {"dry_run": False, "payloads": payloads, "results": results}
+
+    def default_branch(self) -> str | None:
+        head = gitcore.git("symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD",
+                           cwd=self.repo_root, check=False).strip()
+        if head:
+            return head.removeprefix("origin/")
+        listed = gitcore.git("ls-remote", "--symref", "origin", "HEAD", cwd=self.repo_root, check=False)
+        match = re.search(r"^ref: refs/heads/(\S+)\s+HEAD", listed, re.MULTILINE)
+        return match.group(1) if match else None
+
+    def find_open_pull_request(self, branch: str) -> dict | None:
+        return None
+
+    def recent_titles(self, limit: int = 10) -> list[str]:
+        return []
+
+    def describe_issue(self, mention: dict) -> dict | None:
+        return None
+
+    def create_request(self, request: dict) -> dict:
+        raise AdapterError(f"La plateforme {self.name} ne permet pas de créer une pull request.")
+
+    def create_pull_request(self, request: dict) -> dict:
+        raise AdapterError(f"La plateforme {self.name} ne permet pas de créer une pull request.")
 
     def ensure_commits(self, shas: list[str], refspecs: list[str], remote: str = "origin") -> None:
         if all(gitcore.has_commit(sha, self.repo_root) for sha in shas):

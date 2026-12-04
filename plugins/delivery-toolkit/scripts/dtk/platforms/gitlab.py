@@ -208,3 +208,45 @@ class GitLabAdapter(Adapter):
                         "warning": f"Statut « changements demandés » indisponible sur cette instance ({errors}) : "
                                    "review postée en commentaire seul."}
         return {"step": payload["step"], "id": response.get("id")}
+
+    def _project(self) -> str:
+        return quote(self._origin()["path"], safe="")
+
+    def find_open_pull_request(self, branch: str) -> dict | None:
+        found = self._api("GET", f"projects/{self._project()}/merge_requests?state=opened"
+                                 f"&source_branch={quote(branch, safe='')}")
+        if not found:
+            return None
+        return {"number": found[0]["iid"], "url": found[0]["web_url"], "title": found[0]["title"],
+                "isDraft": found[0].get("draft", False)}
+
+    def recent_titles(self, limit: int = 10) -> list[str]:
+        try:
+            merged = self._api("GET", f"projects/{self._project()}/merge_requests?state=merged&per_page={limit}")
+        except CommandError:
+            return []
+        return [mr["title"] for mr in merged or []]
+
+    def describe_issue(self, mention: dict) -> dict | None:
+        if mention["kind"] != "issue":
+            return None
+        project = quote(mention["repo"], safe="") if mention.get("repo") else self._project()
+        try:
+            issue = self._api("GET", f"projects/{project}/issues/{mention['number']}")
+        except CommandError:
+            return None
+        return {"title": issue["title"], "state": issue["state"], "url": issue["web_url"], "is_pull_request": False}
+
+    def create_request(self, request: dict) -> dict:
+        title = f"Draft: {request['title']}" if request["draft"] else request["title"]
+        return {"method": "POST", "endpoint": f"projects/{self._project()}/merge_requests",
+                "body": {"source_branch": request["source"], "target_branch": request["target"], "title": title,
+                         "description": request["body"]}}
+
+    def create_pull_request(self, request: dict) -> dict:
+        native = self.create_request(request)
+        try:
+            created = self._api(native["method"], native["endpoint"], native["body"])
+        except CommandError as error:
+            raise AdapterError(f"Création de la MR impossible : {error.stderr.strip()}") from error
+        return {"url": created["web_url"], "number": created["iid"]}

@@ -1,6 +1,6 @@
 # Configuration : `.claude/delivery-toolkit.json`
 
-Fichier **optionnel**, placé dans le repo concerné (pas dans le plugin) et partagé par les trois skills. Sans
+Fichier **optionnel**, placé dans le repo concerné (pas dans le plugin) et partagé par les quatre skills. Sans
 lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remote `origin`.
 
 ```json
@@ -16,6 +16,9 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
     "sensitive_paths": ["migrations/", "config/packages/security.yaml"],
     "re_review_threshold_lines": 30,
     "branch_pattern": "^(feature|fix|hotfix|chore)/[^/]+/.+$"
+  },
+  "pull_request": {
+    "draft": true
   },
   "deploy": {
     "environments": [
@@ -33,7 +36,7 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
 |---|---|---|
 | `platform` | déduite du remote | `github` \| `ado` \| `gitlab` \| `local`. Prioritaire sur la déduction depuis le remote ; `--platform` reste prioritaire sur elle. |
 | `host` | déduit du remote | Domaine d'une instance auto-hébergée (GitHub Enterprise, GitLab self-managed). Nécessaire dès que le domaine n'est ni `github.com` ni `gitlab.com`. |
-| `base` | branche par défaut du remote | Branche cible du mode local de `/review-pr` (équivalent de `--base`). |
+| `base` | branche par défaut du remote | Branche cible de `/create-pull-request` et du mode local de `/review-pr` (équivalent de `--base`). |
 
 ## `review` — `/review-pr`
 
@@ -49,6 +52,12 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
 | `sensitive_paths` | `[]` | Préfixes ou motifs glob : un changement dessus après approbation rend une nouvelle review **recommandée**. |
 | `re_review_threshold_lines` | `30` | Lignes de code modifiées depuis l'approbation au-delà desquelles une nouvelle review est **recommandée**. |
 | `branch_pattern` | `^(feature\|feat\|fix\|hotfix\|bugfix\|chore\|docs\|refactor\|test\|ci\|perf\|build\|release)/[^/]+/.+$` | Regex de la convention de nommage de branche (`{type}/{nom}/{description}` par défaut). |
+
+## `pull_request` — `/create-pull-request`
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `draft` | `true` | Ouvre la PR en draft. `--draft` / `--ready` restent prioritaires. |
 
 ## `deploy` — `/deployment-status`
 
@@ -73,5 +82,6 @@ Une clé inconnue ou une valeur invalide arrête la commande avec un message exp
    → `ado` ; `gitlab.com` → `gitlab`.
 5. Domaine inconnu ou pas de remote : mode `local`, avec l'explication de la configuration à ajouter.
 
-`/pr-insights` et `/deployment-status` ne couvrent que GitHub pour l'instant : sur une autre plateforme, ils
+`/create-pull-request` crée la PR sur GitHub, Azure DevOps (expérimental) et GitLab (expérimental) ; en local, il
+écrit seulement le titre et la description. `/pr-insights` et `/deployment-status` ne couvrent que GitHub pour l'instant : sur une autre plateforme, ils
 s'arrêtent avec un message explicite.

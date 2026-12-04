@@ -188,3 +188,46 @@ class GitHubAdapter(Adapter):
             return {"step": payload["step"], "id": response.get("id"), "url": response.get("html_url"),
                     "warning": f"REQUEST_CHANGES refusé ({error.stderr.strip()}), review postée en COMMENT."}
         return {"step": payload["step"], "id": response.get("id"), "url": response.get("html_url")}
+
+    def _repo_arg(self) -> str:
+        origin = self._origin()
+        return f"{self.host}/{origin['owner']}/{origin['repo']}"
+
+    def find_open_pull_request(self, branch: str) -> dict | None:
+        found = run_json(["gh", "pr", "list", "-R", self._repo_arg(), "--head", branch, "--state", "open",
+                          "--json", "number,url,title,isDraft", "-L", "1"], cwd=self.repo_root)
+        return found[0] if found else None
+
+    def recent_titles(self, limit: int = 10) -> list[str]:
+        try:
+            merged = run_json(["gh", "pr", "list", "-R", self._repo_arg(), "--state", "merged", "-L", str(limit),
+                               "--json", "title"], cwd=self.repo_root)
+        except CommandError:
+            return []
+        return [pr["title"] for pr in merged or []]
+
+    def describe_issue(self, mention: dict) -> dict | None:
+        if mention["kind"] != "issue":
+            return None
+        origin = self._origin()
+        repo = mention.get("repo") or f"{origin['owner']}/{origin['repo']}"
+        try:
+            issue = json.loads(self._api("GET", f"repos/{repo}/issues/{mention['number']}"))
+        except CommandError:
+            return None
+        return {"title": issue["title"], "state": issue["state"], "url": issue["html_url"],
+                "is_pull_request": "pull_request" in issue}
+
+    def create_request(self, request: dict) -> dict:
+        command = ["gh", "pr", "create", "-R", self._repo_arg(), "--base", request["target"], "--head",
+                   request["source"], "--title", request["title"], "--body-file", request["body_file"]]
+        return {"cli": command + (["--draft"] if request["draft"] else [])}
+
+    def create_pull_request(self, request: dict) -> dict:
+        try:
+            output = run(self.create_request(request)["cli"], cwd=self.repo_root)
+        except CommandError as error:
+            raise AdapterError(f"Création de la PR impossible : {error.stderr.strip()}") from error
+        url = output.strip().splitlines()[-1]
+        match = re.search(r"/pull/(\d+)", url)
+        return {"url": url, "number": int(match.group(1)) if match else None}

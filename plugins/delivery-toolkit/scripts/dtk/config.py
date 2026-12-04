@@ -18,6 +18,9 @@ DEFAULTS = {
         "re_review_threshold_lines": 30,
         "branch_pattern": r"^(feature|feat|fix|hotfix|bugfix|chore|docs|refactor|test|ci|perf|build|release)/[^/]+/.+$",
     },
+    "pull_request": {
+        "draft": True,
+    },
     "deploy": {
         "environments": [],
         "sentry": None,
@@ -90,6 +93,9 @@ def load_config(repo_root: Path) -> dict:
             re.compile(insights["branch_pattern"])
         except (re.error, TypeError) as error:
             raise ConfigError(f"insights.branch_pattern n'est pas une regex valide : {error}") from error
+    pull_request = _check_section(raw, "pull_request")
+    if not isinstance(pull_request.get("draft", True), bool):
+        raise ConfigError("pull_request.draft doit être un booléen.")
     deploy = _check_section(raw, "deploy")
     _check_deploy(deploy)
     for key in ("platform", "host", "base"):
@@ -97,5 +103,6 @@ def load_config(repo_root: Path) -> dict:
             config[key] = raw[key]
     config["review"].update(review)
     config["insights"].update(insights)
+    config["pull_request"].update(pull_request)
     config["deploy"].update(deploy)
     return config

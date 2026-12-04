@@ -260,3 +260,60 @@ class AzureDevOpsAdapter(Adapter):
         except CommandError as error:
             raise AdapterError(f"Échec de l'étape {payload['step']} : {error.stderr.strip()}") from error
         return {"step": payload["step"], "id": response.get("id")}
+
+    MAX_DESCRIPTION = 4000
+
+    def _repo_args(self, origin: dict) -> list[str]:
+        return ["--project", origin["project"], "--repository", origin["repo"], "--org", origin["org_url"], "-o", "json"]
+
+    def _pr_url(self, origin: dict, number: int) -> str:
+        return f"{origin['org_url']}/{origin['project']}/_git/{origin['repo']}/pullrequest/{number}"
+
+    def find_open_pull_request(self, branch: str) -> dict | None:
+        origin = self._origin()
+        found = run_json(["az", "repos", "pr", "list", "--source-branch", branch, "--status", "active",
+                          *self._repo_args(origin)], cwd=self.repo_root)
+        if not found:
+            return None
+        return {"number": found[0]["pullRequestId"], "url": self._pr_url(origin, found[0]["pullRequestId"]),
+                "title": found[0]["title"], "isDraft": found[0].get("isDraft", False)}
+
+    def recent_titles(self, limit: int = 10) -> list[str]:
+        try:
+            completed = run_json(["az", "repos", "pr", "list", "--status", "completed", "--top", str(limit),
+                                  *self._repo_args(self._origin())], cwd=self.repo_root)
+        except CommandError:
+            return []
+        return [pr["title"] for pr in completed or []]
+
+    def describe_issue(self, mention: dict) -> dict | None:
+        if mention["kind"] != "work_item":
+            return None
+        origin = self._origin()
+        try:
+            item = run_json(["az", "boards", "work-item", "show", "--id", str(mention["number"]), "--org",
+                             origin["org_url"], "-o", "json"], cwd=self.repo_root)
+        except CommandError:
+            return None
+        fields = item.get("fields") or {}
+        return {"title": fields.get("System.Title"), "state": fields.get("System.State"),
+                "type": fields.get("System.WorkItemType"), "url": f"{origin['org_url']}/_workitems/edit/{item['id']}",
+                "is_pull_request": False}
+
+    def create_request(self, request: dict) -> dict:
+        if len(request["body"]) > self.MAX_DESCRIPTION:
+            raise AdapterError(f"Description de {len(request['body'])} caractères : Azure DevOps en accepte "
+                               f"{self.MAX_DESCRIPTION} au plus. Raccourcis body.md.")
+        command = ["az", "repos", "pr", "create", "--source-branch", request["source"], "--target-branch",
+                   request["target"], "--title", request["title"], "--description", request["body"],
+                   "--draft", "true" if request["draft"] else "false", *self._repo_args(self._origin())]
+        if request["work_items"]:
+            command += ["--work-items", *[str(number) for number in request["work_items"]]]
+        return {"cli": command}
+
+    def create_pull_request(self, request: dict) -> dict:
+        try:
+            created = run_json(self.create_request(request)["cli"], cwd=self.repo_root)
+        except CommandError as error:
+            raise AdapterError(f"Création de la PR impossible : {error.stderr.strip()}") from error
+        return {"url": self._pr_url(self._origin(), created["pullRequestId"]), "number": created["pullRequestId"]}

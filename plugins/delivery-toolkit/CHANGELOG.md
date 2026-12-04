@@ -7,7 +7,7 @@ Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
 ## [3.0.0] — 2026-12-04
 
 Le plugin `pr-reviewer` devient **`delivery-toolkit`** : il accompagne la livraison d'une PR de la review au
-déploiement. `/review-pr` garde son comportement ; deux skills s'ajoutent.
+déploiement. `/review-pr` garde son comportement ; trois skills s'ajoutent.
 
 ### ⚠️ Changements cassants
 
@@ -22,10 +22,16 @@ déploiement. `/review-pr` garde son comportement ; deux skills s'ajoutent.
 - **Format neutre** : schéma `pr-reviewer/review@2` → `delivery-toolkit/review@3` (contenu inchangé).
 - **Dossier de travail** : `.git/pr-reviewer/` → `.git/delivery-toolkit/review/`.
 - **Scripts** : `skills/review-pr/scripts/prr.py` → `scripts/review.py` (package `dtk` partagé par les
-  trois skills) ; tests déplacés dans `tests/`.
+  quatre skills) ; tests déplacés dans `tests/`.
 
 ### Ajouté
 
+- **`/create-pull-request`** (GitHub, Azure DevOps et GitLab expérimentaux, mode local) : crée la PR de la
+  branche courante avec un titre et une description qui suivent les conventions du repo (template de PR,
+  `CLAUDE.md` / `CONTRIBUTING.md`, style des commits et des PR récentes). Rappelle les issues, US, work items
+  et tickets mentionnés dans les commits, le nom de branche et la conversation, avec un mot-clé de clôture
+  quand la PR les résout. Pousse la branche si besoin (jamais de push forcé), refuse un doublon, montre un
+  aperçu avant de créer, draft par défaut (`pull_request.draft`), `--dry-run`.
 - **`/pr-insights [url|numéro]`** (GitHub, lecture seule) : identité et état de merge, labels, milestone,
   assignees, reviewers demandés, US liées, taille, tags contenant déjà le merge, conventions (branche, titre et
   commits Conventional Commits), checks CI (échecs, en cours, checks requis manquants), dernier état de review
@@ -38,8 +44,8 @@ déploiement. `/review-pr` garde son comportement ; deux skills s'ajoutent.
   en cours, en échec, retiré, pas encore) via GitHub Deployments, repli sur les tags et releases ; run GitHub
   Actions et jobs en échec ; analyse Sentry (issues nouvelles et régressées depuis le déploiement) via le MCP
   Sentry ou la CLI ; verdict de santé sain / à surveiller / dégradé / inconnu.
-- Sections `insights` (`sensitive_paths`, `re_review_threshold_lines`, `branch_pattern`) et `deploy`
-  (`environments`, `sentry`) dans la configuration.
+- Sections `insights` (`sensitive_paths`, `re_review_threshold_lines`, `branch_pattern`), `pull_request`
+  (`draft`) et `deploy` (`environments`, `sentry`) dans la configuration.
 
 ### Migration depuis `pr-reviewer` 2.x
 

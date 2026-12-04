@@ -1,6 +1,6 @@
 {
   "name": "delivery-toolkit",
-  "description": "Boîte à outils de livraison : review de code de PR / MR en commentaires inline (GitHub, Azure DevOps, GitLab, local), fiche d'état d'une PR avec verdict « faut-il redemander une review ? », et suivi des déploiements par environnement avec analyse de santé (GitHub Deployments, tags / releases, runs Actions, Sentry)",
+  "description": "Boîte à outils de livraison : création de PR / MR aux conventions du repo avec rappel des issues mentionnées, review de code en commentaires inline (GitHub, Azure DevOps, GitLab, local), fiche d'état d'une PR avec verdict « faut-il redemander une review ? », et suivi des déploiements par environnement avec analyse de santé (GitHub Deployments, tags / releases, runs Actions, Sentry)",
   "version": "3.0.0",
   "author": {
     "name": "Florian Legars",
@@ -8,9 +8,10 @@
   },
   "license": "MIT",
   "keywords": [
-    "code-review",
     "pull-request",
     "merge-request",
+    "pr-template",
+    "code-review",
     "inline-comments",
     "pr-metadata",
     "re-review",

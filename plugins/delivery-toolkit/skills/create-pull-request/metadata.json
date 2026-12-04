@@ -1,0 +1,22 @@
+{
+  "name": "create-pull-request",
+  "displayName": "Create pull request",
+  "description": "Crée la PR / MR de la branche courante (GitHub, Azure DevOps, GitLab) avec un titre et une description qui suivent les conventions du repo et rappellent les issues mentionnées pendant le développement",
+  "version": "3.0.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": [
+    "pull-request",
+    "merge-request",
+    "conventions",
+    "pr-template",
+    "issues",
+    "github",
+    "azure-devops",
+    "gitlab"
+  ],
+  "category": "Engineering",
+  "updatedAt": "2026-12-04"
+}
