@@ -1,7 +1,7 @@
 {
   "name": "codebase-toolkit",
   "description": "Boîte à outils pour travailler sur la codebase courante en s'alignant strictement sur ses patterns : experts back-end PHP/Symfony et front-end React, feature fullstack pilotée par un contrat d'API, audit back-end module par module, cartographie d'onboarding et traçage d'un flux de bout en bout",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": {
     "name": "Florian Legars",
     "email": "legars.florian@gmail.com"

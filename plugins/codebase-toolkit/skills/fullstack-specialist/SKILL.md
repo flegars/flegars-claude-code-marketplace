@@ -1,6 +1,6 @@
 ---
 name: fullstack-specialist
-description: "Pilote une feature qui touche à la fois le back PHP/Symfony et le front React en partant d'un contrat d'API unique : cadrage (mode analyse / proposition / implementation, régime simple / perenne côté back) → vérification des deux stacks → rédaction du contrat d'API selon un template figé, validé par l'utilisateur AVANT toute délégation → délégation en parallèle aux agents backend-specialist (producteur du contrat) et frontend-specialist (consommateur) → contrôle de cohérence back ↔ front ↔ contrat → sortie. Accepte en entrée un découpage /spec-writer:split-spec-by-layer pour reprendre ses contrats. Déclencher quand l'utilisateur dit : /fullstack-specialist, 'implémente cette feature back et front', 'feature fullstack', 'il faut l'endpoint et l'écran', 'branche le front sur une nouvelle API', ou veut une intervention coordonnée back + front alignée sur les patterns du repo."
+description: "Pilote une feature qui touche à la fois le back PHP/Symfony et le front React en partant d'un contrat d'API unique : cadrage (mode analyse / proposition / implementation, régime simple / perenne côté back) → vérification des deux stacks → rédaction du contrat d'API selon un template figé, validé par l'utilisateur AVANT toute délégation → délégation en parallèle aux agents backend-specialist (producteur du contrat) et frontend-specialist (consommateur) → contrôle de cohérence back ↔ front ↔ contrat → sortie. Accepte en entrée un découpage /product-toolkit:split-spec-by-layer pour reprendre ses contrats. Déclencher quand l'utilisateur dit : /fullstack-specialist, 'implémente cette feature back et front', 'feature fullstack', 'il faut l'endpoint et l'écran', 'branche le front sur une nouvelle API', ou veut une intervention coordonnée back + front alignée sur les patterns du repo."
 user_invocable: true
 argument-hint: "[description de la feature | chemin d'un découpage split-spec-by-layer]"
 ---
@@ -27,7 +27,7 @@ Pour une intervention sur un seul côté, utiliser directement `/codebase-toolki
 
 ### Récupérer le besoin
 
-- Si `$ARGUMENTS` pointe un fichier de découpage produit par `/spec-writer:split-spec-by-layer` (`docs/specs/*-tech-tasks.md`), le lire : le besoin = la source du découpage, et les contrats d'interface des tasks `BACK` serviront de base en Phase 3. Ne traiter que les tasks `BACK` et `FRONT` ; signaler les tasks `DATA`, `INFRA`, `QA` comme hors périmètre de ce skill.
+- Si `$ARGUMENTS` pointe un fichier de découpage produit par `/product-toolkit:split-spec-by-layer` (`docs/specs/*-tech-tasks.md`), le lire : le besoin = la source du découpage, et les contrats d'interface des tasks `BACK` serviront de base en Phase 3. Ne traiter que les tasks `BACK` et `FRONT` ; signaler les tasks `DATA`, `INFRA`, `QA` comme hors périmètre de ce skill.
 - Sinon, utiliser la description fournie, ou demander via `AskUserQuestion` : **« Quelle feature back + front traiter ? »**
 
 Reformuler en 3-5 lignes (ce que voit l'utilisateur, ce que fait l'API) et confirmer.
@@ -131,4 +131,4 @@ Ne jamais écraser silencieusement un fichier de sortie existant.
 - **Pas d'écriture prématurée** : aucun fichier modifié avant la validation intermédiaire de la Phase 4.
 - **Pas d'invention de pattern** : chaque côté suit les conventions de son repo ; une convention non observée est signalée, pas inventée.
 - **Régime toujours explicite** côté back, comme dans `/codebase-toolkit:backend-specialist`.
-- **Une feature par invocation** : si le besoin couvre plusieurs features, proposer de découper (éventuellement via `/spec-writer:split-spec-by-layer`) et relancer le skill par feature.
+- **Une feature par invocation** : si le besoin couvre plusieurs features, proposer de découper (éventuellement via `/product-toolkit:split-spec-by-layer`) et relancer le skill par feature.
