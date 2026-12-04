@@ -1,0 +1,13 @@
+{
+  "name": "deep-debugging",
+  "displayName": "Deep Debugging",
+  "description": "Recherche la cause racine d'un bug à partir d'une issue Sentry, d'une issue GitHub ou d'une description, prouve la cause par un test de reproduction et propose une correction de fond plutôt qu'une rustine, consigne le bug dans le runbook de débug du projet et implémente le correctif en TDD sur accord",
+  "version": "0.1.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": ["debug", "bug", "root-cause", "sentry", "github", "tdd"],
+  "category": "Engineering",
+  "updatedAt": "2026-12-04"
+}
