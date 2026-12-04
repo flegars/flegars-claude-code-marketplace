@@ -24,18 +24,19 @@ Puis installer un plugin :
 
 ## Plugins disponibles
 
-### [`spec-writer`](./plugins/spec-writer)
+### [`product-toolkit`](./plugins/product-toolkit)
 
-> Rédaction de spec de bout en bout : User Stories standardisées (depuis la codebase **ou** un brief externe), découpage fonctionnel d'une US par critère d'acceptance enregistrable dans Azure DevOps, et découpage technique d'une US ou d'une spec en tasks par couche (back, front, infra, data, QA).
+> Boîte à outils produit, de la spec au code : User Stories standardisées (depuis la codebase **ou** un brief externe), découpage fonctionnel d'une US par critère d'acceptance enregistrable dans Azure DevOps, découpage technique en tasks par couche (back, front, infra, data, QA), puis développement d'une US au périmètre **strict** avec traçabilité critère → code → test.
 
-> ⚠️ **Migration depuis `us-writer`** — Le plugin s'appelait `us-writer` jusqu'en 0.3.0, et `/split-us-into-tasks` est devenu `/split-us-by-criteria`. Réinstaller : `/plugin uninstall us-writer@flegars-perso-marketplace` puis `/plugin install spec-writer@flegars-perso-marketplace`.
+> ⚠️ **Migration** — Ce plugin regroupe les anciens plugins `spec-writer` (lui-même ex-`us-writer`) et `us-developer` (noms de skills et d'agents inchangés). Les désinstaller (`/plugin uninstall spec-writer@flegars-perso-marketplace`, `/plugin uninstall us-developer@flegars-perso-marketplace`), puis `/plugin install product-toolkit@flegars-perso-marketplace`. Les commandes complètes sont préfixées : `/product-toolkit:write-us-from-code`, `/product-toolkit:develop-us`, etc.
 
-**À quoi ça sert** — Couvrir la production de spec de bout en bout : transformer un besoin en User Story complète et exhaustive (toujours structurée selon la **même** grille figée), puis la décomposer en plan de travail, soit fonctionnellement, soit par couche technique. Quatre points d'entrée selon l'étape :
+**À quoi ça sert** — Couvrir le cycle produit de bout en bout : transformer un besoin en User Story complète et exhaustive (toujours structurée selon la **même** grille figée), la décomposer en plan de travail (fonctionnellement ou par couche technique), puis la livrer sans dépasser ni omettre son périmètre. Cinq points d'entrée selon l'étape :
 
 - **Avec le code** (`/write-us-from-code`) — Rédiger l'US ancrée dans la codebase courante : forward US (feature à venir) ou reverse US (documenter une feature déjà implémentée).
 - **Sans le code** (`/write-us-from-brief`) — Rédiger l'US à partir d'un brief externe (recueil de besoin, maquette, fichier, doc). Pensé pour **Claude cowork** ou le cadrage amont, quand aucun repo n'est monté.
 - **Découpage fonctionnel** (`/split-us-by-criteria`) — Décomposer une US déjà rédigée en tasks atomiques rattachées à ses critères d'acceptance, et **proposer systématiquement de les créer dans Azure DevOps**, rattachées à l'US parente.
 - **Découpage technique** (`/split-spec-by-layer`) — Décomposer une US **ou une spec libre** (spec technique, brief, epic) en tasks **par couche** (`BACK`, `FRONT`, `INFRA`, `DATA`, `QA`), articulées entre elles par des contrats d'interface explicites.
+- **Développement** (`/develop-us`) — Implémenter une US existante au périmètre **strict** : chaque critère d'acceptation est numéroté `AC-XX`, mappé à un fichier et à au moins un test ; toute décision non spécifiée est tracée dans un **journal des hypothèses** ; tout bug repéré à côté est signalé, **jamais corrigé en passant**.
 
 Chaque artefact suit un template figé — US, task fonctionnelle, task technique — pour garantir cohérence et exhaustivité d'un artefact à l'autre.
 
@@ -61,15 +62,27 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
   2. **Découpage** — Délégation à l'agent `layer-splitter`
   3. **Validation** — Tableau récapitulatif, ordre d'implémentation, matrice de couverture et totaux par couche ; ajustements (fusionner, scinder, changer de couche, ré-estimer, revoir un contrat)
   4. **Sortie** — Rendu inline, fichier `docs/specs/<slug>-tech-tasks.md` (jamais d'écrasement silencieux), ou les deux
+- **Slash command `/develop-us <source> [--auto]`** — Orchestre un flow en 7 étapes avec **deux gates** explicites :
+  1. **Acquisition** — Auto-détection du type de source : GitHub (`gh issue/pr view` → fallback API REST), Azure DevOps (MCP `devops` → fallback `az boards work-item show` → fallback API REST + PAT), fichier `.md` local, ou markdown collé. Si ambigu, la commande **demande** plutôt que de deviner.
+  2. **Extraction structurée** — 6 sections obligatoires : Objectif métier / Périmètre IN / Périmètre OUT / Critères d'acceptation reformulés testables (`AC-XX`) / Contraintes techniques explicites / Zones non spécifiées.
+  3. **Gate clarification** — Stop si aucun critère identifié, ambiguïté bloquante, ou contradiction interne. Reste actif même en `--auto` — le strict ne se négocie pas.
+  4. **Plan** — Exploration codebase (`CLAUDE.md`, conventions, lib de test) puis tableau de mapping `critère → fichiers (modif/création) → test(s) prévu(s)`, + décisions techniques par défaut à valider, + effets hors-périmètre identifiés, + commandes de vérification détectées.
+  5. **Gate validation** — Stop par défaut (plan + journal des hypothèses provisoire à valider). Désactivé si `--auto`.
+  6. **Implémentation** — Coder dans le thread principal, périmètre strict respecté, conventions du repo suivies, aucun fichier hors périmètre touché.
+  7. **Vérification + Rapport** — Test par critère, lint/typecheck/LSP, revue par `us-reviewer`, rapport final avec couverture critère → code → test, journal des hypothèses, hors-périmètre délibéré, bugs hors-périmètre repérés (non corrigés).
 - **Agent `us-writer`** — Product Owner senior virtuel qui **lit la codebase** avant d'écrire (jamais de comportement supposé), suit à la lettre le template, marque toute hypothèse `[HYPOTHÈSE]` et liste les questions ouvertes.
 - **Agent `us-drafter`** — Le pendant « sans code » : même rigueur, mais rédige à partir des seules sources fournies. Ne présume jamais d'un comportement système que le brief n'affirme pas ; le moindre trou du brief devient une question ouverte plutôt qu'une invention.
 - **Agent `criteria-splitter`** — Découpe une US validée en tasks atomiques : couverture intégrale des critères d'acceptance (aucun critère orphelin), dépendances et ordre d'implémentation explicites, estimation par task, et mapping vers les fichiers du code en mode ancré codebase.
 - **Agent `layer-splitter`** — Lead technique full-stack virtuel : une seule couche par task, contrats d'interface (API, event, schéma, configuration) définis une seule fois dans la task productrice et référencés par les consommatrices, ordre `DATA → BACK → FRONT` avec `INFRA` en parallèle et `QA` en dernier, stack réelle détectée en mode ancré codebase (jamais de chemin inventé).
+- **Agent `us-analyst`** — Lecture seule. Acquisition + extraction structurée + plan ancré dans la codebase. Ne devine jamais : toute zone non spécifiée par l'US est signalée explicitement, toute citation de pattern « du projet » pointe un `path:line` lu.
+- **Agent `us-reviewer`** — Lecture seule. Vérifie strictement : couverture critère → test (✅/⚠️/❌), absence de code en trop, hypothèses non documentées dans le diff, non-régression. Verdict tranché : `✅ conforme` / `⚠️ avec réserves` / `❌ écarts bloquants`.
 - **Template d'US figé (partagé par les deux commandes de rédaction)** — Structure imposée : Titre `[Domaine] Verbe + Complément` / Description En tant que… / Contexte & Règles métier (avec, selon l'origine, un sous-bloc « Comportement actuel observé dans la codebase » **ou** « Sources analysées ») / Critères d'acceptance Gherkin (nominal + alternatifs + erreurs + bords) / Spécifications techniques / Maquettes / Dépendances / Scope IN-OUT / Estimation en story points / Questions ouvertes.
 - **Template de task fonctionnelle figé** — Structure imposée pour chaque task issue du découpage : Titre `[Domaine] Verbe court` / Description / Definition of Done (checklist) / Critères d'acceptance couverts / Fichiers concernés (mode ancré codebase) / Dépendances / Estimation.
 - **Template de task technique figé** — Référentiel **fermé** de 5 couches (`BACK` / `FRONT` / `INFRA` / `DATA` / `QA`) avec règles de frontière (tests unitaires dans la couche de dev, migration en `DATA`, déclaration de flag en `INFRA`…) et **socle de Definition of Done par couche**. En-tête imposé : source / stack / exigences recensées (Gherkin ou `EX-XX`) / tableau récapitulatif / ordre et lots parallélisables / matrice de couverture / totaux. Bloc de task imposé : Titre `[COUCHE][Domaine] Verbe + complément` / Objectif & périmètre IN-OUT / Exigences couvertes / Contrat d'interface / Détails d'implémentation / Definition of Done (socle + spécifique) / Dépendances / Estimation / Risques.
 
-**Quand l'utiliser** — `/write-us-from-code` avant de démarrer une feature sur un repo existant, ou pour rattraper la doc d'une feature en place. `/write-us-from-brief` en amont (PO/PM sans code sous la main), en Claude cowork, ou pour formaliser une maquette / un compte-rendu de réunion en spec. `/split-us-by-criteria` une fois l'US validée, pour la transformer en plan de travail fonctionnel et créer les tasks dans Azure DevOps. `/split-spec-by-layer` pour préparer la répartition entre développeurs back, front, data, ops et QA, à partir d'une US ou d'une spec technique.
+**Quand l'utiliser** — `/write-us-from-code` avant de démarrer une feature sur un repo existant, ou pour rattraper la doc d'une feature en place. `/write-us-from-brief` en amont (PO/PM sans code sous la main), en Claude cowork, ou pour formaliser une maquette / un compte-rendu de réunion en spec. `/split-us-by-criteria` une fois l'US validée, pour la transformer en plan de travail fonctionnel et créer les tasks dans Azure DevOps. `/split-spec-by-layer` pour préparer la répartition entre développeurs back, front, data, ops et QA, à partir d'une US ou d'une spec technique. `/develop-us` au démarrage de l'implémentation d'une US existante, pour éviter à la fois le **sur-périmètre** (« tant que j'y suis ») et le **sous-périmètre** (un critère oublié) et produire un **rapport de traçabilité** critère → code → test à joindre à la PR ; avec `--auto` pour enchaîner sans gate de validation quand l'US est claire (le gate clarification reste actif quoi qu'il arrive).
+
+**Pré-requis** (`/develop-us`) — Au moins l'une des sources doit être accessible : `gh` CLI authentifiée pour GitHub, MCP `devops` ou `az` CLI pour Azure DevOps, ou un fichier `.md` local, ou un markdown collé.
 
 ### [`pr-reviewer`](./plugins/pr-reviewer)
 
@@ -159,13 +172,13 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 #### Feature fullstack — `/fullstack-specialist`
 
 - **Slash command `/fullstack-specialist`** — Feature back Symfony + front React, **contrat d'API d'abord**. Flow en 6 phases :
-  1. **Cadrage** — Besoin, mode (`analyse` / `proposition` / `implementation`), régime back (`simple` / `perenne`), emplacement du front (même repo ou autre repo). Accepte en entrée un découpage `/spec-writer:split-spec-by-layer` et reprend ses contrats
+  1. **Cadrage** — Besoin, mode (`analyse` / `proposition` / `implementation`), régime back (`simple` / `perenne`), emplacement du front (même repo ou autre repo). Accepte en entrée un découpage `/product-toolkit:split-spec-by-layer` et reprend ses contrats
   2. **Vérification des stacks** — Symfony côté back, React côté front ; arrêt explicite si un côté est hors périmètre ; repérage des conventions API existantes (format d'erreur, pagination, casse, client API front)
   3. **Contrat d'API** — Rédigé selon le template figé et **validé par l'utilisateur avant toute délégation**
   4. **Délégation en parallèle** — `backend-specialist` produit le contrat, `frontend-specialist` le consomme ; validation intermédiaire avant toute écriture ; retour au contrat si un agent le juge irréalisable
   5. **Contrôle de cohérence** — Tableau ✅ / ❌ par opération : route, champs de requête et de réponse, codes d'erreur traités à l'écran, sécurité, pagination
   6. **Sortie** — Selon le mode, avec checks ciblés des deux côtés
-- **Template figé `api-contract-template.md`** — Un bloc par opération : sécurité / requête (types, obligatoire, nullable, validations) / réponse / erreurs avec leur traitement front attendu / compatibilité / exemple. Aligné sur les conventions observées, cohérent avec la section « Contrat d'interface » de `spec-writer`.
+- **Template figé `api-contract-template.md`** — Un bloc par opération : sécurité / requête (types, obligatoire, nullable, validations) / réponse / erreurs avec leur traitement front attendu / compatibilité / exemple. Aligné sur les conventions observées, cohérent avec la section « Contrat d'interface » de `product-toolkit`.
 
 #### Audit back-end — `/audit-codebase`
 
@@ -222,29 +235,6 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 
 **Pré-requis** — GitHub CLI installé (`brew install gh`) et authentifié (`gh auth login`), avec au minimum le scope `repo` (et `read:org` pour `--org`). En multi-comptes, vérifier le compte actif avec `gh auth status` et basculer avec `gh auth switch --user <login>`. Pour une instance GitHub Enterprise, passer `--host=<hostname>`.
 
-### [`us-developer`](./plugins/us-developer)
-
-> Développe une User Story au périmètre **strict** (GitHub / Azure DevOps / fichier .md / markdown collé) avec traçabilité critère d'acceptation → code → test.
-
-**À quoi ça sert** — Transformer une US (issue GitHub, work item Azure DevOps, fichier markdown local, ou markdown collé directement) en code livré, **sans dépasser ni omettre** son périmètre. Chaque critère d'acceptation est numéroté `AC-XX`, mappé à un fichier et à au moins un test. Toute décision technique non spécifiée par l'US est tracée dans un **journal des hypothèses**. Tout bug repéré à côté est listé dans le rapport, **jamais corrigé en passant**. Le résultat est un rapport markdown final qu'on peut joindre tel quel à la PR.
-
-**Ce que ça apporte :**
-
-- **Slash command `/us-developer:develop-us <source> [--auto]`** — Orchestre un flow en 7 étapes avec **deux gates** explicites :
-  1. **Acquisition** — Auto-détection du type de source : GitHub (`gh issue/pr view` → fallback API REST), Azure DevOps (MCP `devops` → fallback `az boards work-item show` → fallback API REST + PAT), fichier `.md` local, ou markdown collé. Si ambigu, la commande **demande** plutôt que de deviner.
-  2. **Extraction structurée** — 6 sections obligatoires : Objectif métier / Périmètre IN / Périmètre OUT / Critères d'acceptation reformulés testables (`AC-XX`) / Contraintes techniques explicites / Zones non spécifiées.
-  3. **Gate clarification** — Stop si aucun critère identifié, ambiguïté bloquante, ou contradiction interne. Reste actif même en `--auto` — le strict ne se négocie pas.
-  4. **Plan** — Exploration codebase (`CLAUDE.md`, conventions, lib de test) puis tableau de mapping `critère → fichiers (modif/création) → test(s) prévu(s)`, + décisions techniques par défaut à valider, + effets hors-périmètre identifiés, + commandes de vérification détectées.
-  5. **Gate validation** — Stop par défaut (plan + journal des hypothèses provisoire à valider). Désactivé si `--auto`.
-  6. **Implémentation** — Coder dans le thread principal, périmètre strict respecté, conventions du repo suivies, aucun fichier hors périmètre touché.
-  7. **Vérification + Rapport** — Test par critère, lint/typecheck/LSP, revue par `us-reviewer`, rapport final avec couverture critère → code → test, journal des hypothèses, hors-périmètre délibéré, bugs hors-périmètre repérés (non corrigés).
-- **Agent `us-analyst`** — Lecture seule. Acquisition + extraction structurée + plan ancré dans la codebase. Ne devine jamais : toute zone non spécifiée par l'US est signalée explicitement, toute citation de pattern « du projet » pointe un `path:line` lu.
-- **Agent `us-reviewer`** — Lecture seule. Vérifie strictement : couverture critère → test (✅/⚠️/❌), absence de code en trop, hypothèses non documentées dans le diff, non-régression. Verdict tranché : `✅ conforme` / `⚠️ avec réserves` / `❌ écarts bloquants`.
-
-**Quand l'utiliser** — Au démarrage de toute implémentation d'US existante (issue, work item, spec). Pour éviter à la fois le **sur-périmètre** (« tant que j'y suis ») et le **sous-périmètre** (un critère oublié). Pour produire automatiquement un **rapport de traçabilité** critère → code → test à joindre à la PR. Avec `--auto`, pour enchaîner sans gate intermédiaire quand l'US est claire et que le rapport final suffit comme contrôle a posteriori (le gate clarification reste actif quoi qu'il arrive).
-
-**Pré-requis** — Au moins l'une des sources doit être accessible : `gh` CLI authentifiée pour GitHub, MCP `devops` ou `az` CLI pour Azure DevOps, ou un fichier `.md` local, ou un markdown collé.
-
 ### [`debug-toolkit`](./plugins/debug-toolkit)
 
 > Boîte à outils de recherche et de résolution de bugs. Premier outil : diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention.
@@ -269,14 +259,16 @@ flegars-claude-code-marketplace/
 ├── .claude-plugin/
 │   └── marketplace.json     # Manifest de la marketplace
 ├── plugins/
-│   ├── spec-writer/
+│   ├── product-toolkit/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json
 │   │   ├── agents/
 │   │   │   ├── us-writer.md          # US ancrée dans le code
 │   │   │   ├── us-drafter.md         # US à partir d'un brief (sans code)
 │   │   │   ├── criteria-splitter.md  # découpage fonctionnel d'une US par critère
-│   │   │   └── layer-splitter.md     # découpage technique par couche
+│   │   │   ├── layer-splitter.md     # découpage technique par couche
+│   │   │   ├── us-analyst.md         # extraction des critères + plan d'implémentation (lecture seule)
+│   │   │   └── us-reviewer.md        # vérification du périmètre strict (lecture seule)
 │   │   └── skills/
 │   │       ├── write-us-from-code/
 │   │       │   ├── SKILL.md
@@ -291,11 +283,14 @@ flegars-claude-code-marketplace/
 │   │       │   ├── metadata.json
 │   │       │   └── references/
 │   │       │       └── task-template.md        # template de task fonctionnelle figé
-│   │       └── split-spec-by-layer/
+│   │       ├── split-spec-by-layer/
+│   │       │   ├── SKILL.md
+│   │       │   ├── metadata.json
+│   │       │   └── references/
+│   │       │       └── tech-task-template.md   # template de task technique figé
+│   │       └── develop-us/
 │   │           ├── SKILL.md
-│   │           ├── metadata.json
-│   │           └── references/
-│   │               └── tech-task-template.md   # template de task technique figé
+│   │           └── metadata.json
 │   ├── pr-reviewer/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json
@@ -365,15 +360,6 @@ flegars-claude-code-marketplace/
 │   │       └── daily-activity/
 │   │           ├── SKILL.md
 │   │           └── metadata.json
-│   ├── us-developer/
-│   │   ├── .claude-plugin/
-│   │   │   └── plugin.json
-│   │   ├── agents/
-│   │   │   ├── us-analyst.md
-│   │   │   └── us-reviewer.md
-│   │   ├── commands/
-│   │   │   └── develop-us.md
-│   │   └── README.md
 │   └── debug-toolkit/
 │       ├── .claude-plugin/
 │       │   └── plugin.json
