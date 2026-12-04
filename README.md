@@ -84,17 +84,23 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 
 **Pré-requis** (`/develop-us`) — Au moins l'une des sources doit être accessible : `gh` CLI authentifiée pour GitHub, MCP `devops` ou `az` CLI pour Azure DevOps, ou un fichier `.md` local, ou un markdown collé.
 
-### [`pr-reviewer`](./plugins/pr-reviewer)
+### [`delivery-toolkit`](./plugins/delivery-toolkit)
 
-> Review de code de Pull Requests / Merge Requests : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
+> Boîte à outils de livraison d'une PR, de la review au déploiement : review de code en commentaires inline, fiche d'état de la PR avec verdict « faut-il redemander une review ? », puis suivi et analyse du déploiement dans chaque environnement.
 
-> ⚠️ **v2.0.0 — changement de comportement.** La note /20 et le rapport figé disparaissent au profit de commentaires inline. Voir la [migration depuis la v1](./plugins/pr-reviewer/CHANGELOG.md#migration-depuis-la-v1-0x).
+> ⚠️ **v3.0.0 — renommage.** Ce plugin s'appelait `pr-reviewer`. Le désinstaller (`/plugin uninstall pr-reviewer@flegars-perso-marketplace`), puis `/plugin install delivery-toolkit@flegars-perso-marketplace`. La configuration devient `.claude/delivery-toolkit.json` (organisée en sections) et le marqueur des commentaires change : une PR déjà relue en v2 recevra de nouveaux commentaires au prochain passage. Détail dans la [migration depuis `pr-reviewer` 2.x](./plugins/delivery-toolkit/CHANGELOG.md#migration-depuis-pr-reviewer-2x).
 
-**À quoi ça sert** — Relire une PR comme le ferait un reviewer exigeant : chaque commentaire vise des lignes du diff et porte une sévérité (`bloquant` | `important` | `suggestion` | `question`), le problème, une justification vérifiable (règle du `CLAUDE.md` du repo, fichier existant, commit cité) et une proposition concrète. La plateforme n'empêche jamais la review : sans CLI authentifiée ou sur un hébergement non supporté, le plugin bascule en mode local.
+**À quoi ça sert** — Suivre une PR jusqu'en production sans changer d'outil. Trois points d'entrée, qui partagent la détection de plateforme et la configuration :
+
+- **Relire** — `/review-pr` : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
+- **Faire le point** — `/pr-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
+- **Suivre la mise en production** — `/deployment-status` : dans quels environnements le changement est arrivé, et comment ils se portent depuis.
 
 **Ce que ça apporte :**
 
-- **Slash command `/review-pr [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]`** :
+#### Review de code — `/review-pr [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]`
+
+- **Flow en 3 phases** :
   1. **Collecte** — détection de la plateforme, vérification de la CLI, récupération de la PR, diff calculé localement, `CLAUDE.md` à appliquer, linters configurés, risques de régression
   2. **Analyse** — l'agent `pr-reviewer` (cœur neutre) produit les commentaires au format interne
   3. **Publication** — filtrage des lignes hors diff, plafond priorisé par sévérité, idempotence, puis publication directe (ou rapport local, ou `--dry-run`)
@@ -117,17 +123,50 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 
 Le plugin ne manipule aucun token. CLI absente ou non authentifiée : la commande d'authentification est affichée et la review continue en local.
 
-**Configuration** (optionnelle) — `.claude/pr-reviewer.json` à la racine du repo relu :
+**Prérequis** — `git` et Python 3.10+ (bibliothèque standard uniquement).
+
+#### Fiche d'état d'une PR — `/pr-insights [url|numéro]`
+
+GitHub, lecture seule.
+
+- **État** — auteur, `base ← head`, draft, âge et inactivité, état de merge et conflits, décision de review.
+- **Faut-il redemander une review ?** — pour chaque reviewer, le contenu de la PR au commit approuvé est comparé au contenu actuel, **rebase et merge de la base exclus**. Verdict `non nécessaire` / `optionnelle` (tests, docs, petit delta) / `recommandée` (chemin sensible, nouveau fichier de code, delta au-delà du seuil, commits après une demande de changements) / `requise` (approbation révoquée, `require_last_push_approval`), avec les fichiers en cause et la commande `gh pr edit --add-reviewer` prête à copier.
+- **Checks CI** — succès, échecs, en cours, et checks requis manquants.
+- **Reviews et discussions** — dernier état par reviewer, reviewers demandés sans réponse, threads non résolus.
+- **Tags et métadonnées** — labels, milestone, assignees, US liées, taille, tags qui contiennent déjà le merge.
+- **Conventions** — nommage de branche (`{type}/{nom}/{description}` par défaut, configurable), titre et commits Conventional Commits avec scope.
+- **Protection de branche** — protection classique et rulesets.
+
+#### Suivi de déploiement — `/deployment-status [url|numéro de PR|sha|tag|branche]`
+
+GitHub, lecture seule.
+
+- **Où en est le changement** — par environnement : déployé (depuis quand, par quel déploiement ou quelle release), en cours, en échec, retiré (rollback) ou pas encore. Sources : GitHub Deployments / Environments, avec repli sur les tags et releases Git pour les environnements sans déploiement GitHub.
+- **Analyse de santé** — run GitHub Actions du déploiement et jobs en échec, issues Sentry nouvelles ou régressées depuis le déploiement (MCP Sentry, sinon CLI ; Sentry absent n'est jamais une erreur). Verdict par environnement : sain / à surveiller / dégradé / inconnu.
+- **Frontière** — le skill lit l'état des déploiements ; il ne déclenche rien et ne crée ni tag ni release.
+
+**Configuration** (optionnelle, partagée) — `.claude/delivery-toolkit.json` à la racine du repo :
 
 ```json
-{ "platform": "github", "host": "github.mon-entreprise.fr", "base": "develop", "regression_window_days": 14, "max_inline_comments": 15 }
+{
+  "platform": "github",
+  "review":   { "regression_window_days": 14, "max_inline_comments": 15 },
+  "insights": { "sensitive_paths": ["migrations/"], "re_review_threshold_lines": 30 },
+  "deploy": {
+    "environments": [
+      { "name": "recette", "github_environment": "staging" },
+      { "name": "production", "github_environment": "production", "tag_pattern": "v*" }
+    ],
+    "sentry": { "org": "mon-org", "project": "mon-api" }
+  }
+}
 ```
 
-Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `origin` ; domaine inconnu → mode local. Détail : [`config.md`](./plugins/pr-reviewer/skills/review-pr/references/config.md) et [`platforms.md`](./plugins/pr-reviewer/skills/review-pr/references/platforms.md).
+Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `origin` ; domaine inconnu → mode local (`/review-pr`) ou arrêt explicite (`/pr-insights`, `/deployment-status`, GitHub uniquement pour l'instant). Détail : [`config.md`](./plugins/delivery-toolkit/references/config.md) et [`platforms.md`](./plugins/delivery-toolkit/skills/review-pr/references/platforms.md).
 
-**Prérequis** — `git` et Python 3.10+ (bibliothèque standard uniquement). Tests : `python3 plugins/pr-reviewer/skills/review-pr/tests/test_prr.py`.
+**Tests** — `python3 -m unittest discover -s plugins/delivery-toolkit/tests`.
 
-**Quand l'utiliser** — Pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`), ou vérifier ce qui serait posté (`--dry-run`).
+**Quand l'utiliser** — `/review-pr` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pr-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
 
 ### [`codebase-toolkit`](./plugins/codebase-toolkit)
 
@@ -291,28 +330,42 @@ flegars-claude-code-marketplace/
 │   │       └── develop-us/
 │   │           ├── SKILL.md
 │   │           └── metadata.json
-│   ├── pr-reviewer/
+│   ├── delivery-toolkit/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json
-│   │   ├── CHANGELOG.md                # historique + migration depuis la v1
+│   │   ├── CHANGELOG.md                # historique + migrations (v1 → v2, pr-reviewer → delivery-toolkit)
 │   │   ├── agents/
 │   │   │   └── pr-reviewer.md          # cœur de review, sans référence de plateforme
-│   │   └── skills/
-│   │       └── review-pr/
-│   │           ├── SKILL.md
-│   │           ├── metadata.json
-│   │           ├── references/
-│   │           │   ├── review-format.md    # format interne neutre
-│   │           │   ├── review-rules.md     # règles de review
-│   │           │   ├── config.md           # .claude/pr-reviewer.json
-│   │           │   └── platforms.md        # contrat et matrice des adaptateurs
-│   │           ├── scripts/
-│   │           │   ├── prr.py              # collect / publish
-│   │           │   └── prr/
-│   │           │       ├── core/           # diff, sélection, régression, rendu
-│   │           │       └── adapters/       # github, ado, gitlab, local
-│   │           └── tests/
-│   │               └── test_prr.py
+│   │   ├── references/
+│   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 3 skills
+│   │   ├── scripts/                    # premier plugin à mutualiser des scripts entre skills
+│   │   │   ├── review.py               # /review-pr : collect / publish
+│   │   │   ├── insights.py             # /pr-insights : collect
+│   │   │   ├── deploy.py               # /deployment-status : collect
+│   │   │   └── dtk/
+│   │   │       ├── platforms/          # détection, adaptateurs github / ado / gitlab / local, lecteur GitHub
+│   │   │       ├── review/             # diff, sélection, régression, rendu
+│   │   │       ├── insights/           # métadonnées, verdict de nouvelle review
+│   │   │       └── deploy/             # statut par environnement
+│   │   ├── skills/
+│   │   │   ├── review-pr/
+│   │   │   │   ├── SKILL.md
+│   │   │   │   ├── metadata.json
+│   │   │   │   └── references/
+│   │   │   │       ├── review-format.md    # format interne neutre
+│   │   │   │       ├── review-rules.md     # règles de review
+│   │   │   │       └── platforms.md        # contrat et matrice des adaptateurs
+│   │   │   ├── pr-insights/
+│   │   │   │   ├── SKILL.md
+│   │   │   │   ├── metadata.json
+│   │   │   │   └── references/
+│   │   │   │       └── re-review-rules.md  # règles du verdict de nouvelle review
+│   │   │   └── deployment-status/
+│   │   │       ├── SKILL.md
+│   │   │       ├── metadata.json
+│   │   │       └── references/
+│   │   │           └── deploy-sources.md   # sources, statuts, verdict de santé
+│   │   └── tests/                      # unittest, bibliothèque standard
 │   ├── codebase-toolkit/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json
