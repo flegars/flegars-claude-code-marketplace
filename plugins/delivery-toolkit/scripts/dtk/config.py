@@ -1,0 +1,101 @@
+import copy
+import json
+import re
+from pathlib import Path
+
+CONFIG_RELATIVE_PATH = Path(".claude") / "delivery-toolkit.json"
+
+DEFAULTS = {
+    "platform": None,
+    "host": None,
+    "base": None,
+    "review": {
+        "regression_window_days": 14,
+        "max_inline_comments": 15,
+    },
+    "insights": {
+        "sensitive_paths": [],
+        "re_review_threshold_lines": 30,
+        "branch_pattern": r"^(feature|feat|fix|hotfix|bugfix|chore|docs|refactor|test|ci|perf|build|release)/[^/]+/.+$",
+    },
+    "deploy": {
+        "environments": [],
+        "sentry": None,
+    },
+}
+
+ENVIRONMENT_KEYS = {"name", "github_environment", "tag_pattern", "sentry_environment"}
+SENTRY_KEYS = {"org", "project"}
+
+
+class ConfigError(Exception):
+    pass
+
+
+def _check_keys(raw: dict, allowed, where: str) -> None:
+    unknown = sorted(set(raw) - set(allowed))
+    if unknown:
+        raise ConfigError(f"Clés inconnues dans {where} : {', '.join(unknown)}")
+
+
+def _check_section(raw: dict, name: str) -> dict:
+    section = raw.get(name, {})
+    if not isinstance(section, dict):
+        raise ConfigError(f"{name} doit être un objet JSON.")
+    _check_keys(section, DEFAULTS[name], f"{CONFIG_RELATIVE_PATH} ({name})")
+    return section
+
+
+def _positive_int(section: dict, key: str) -> None:
+    if key in section and (not isinstance(section[key], int) or isinstance(section[key], bool) or section[key] < 0):
+        raise ConfigError(f"{key} doit être un entier positif ou nul.")
+
+
+def _check_deploy(deploy: dict) -> None:
+    environments = deploy.get("environments", [])
+    if not isinstance(environments, list):
+        raise ConfigError("deploy.environments doit être une liste.")
+    for environment in environments:
+        if not isinstance(environment, dict) or not isinstance(environment.get("name"), str):
+            raise ConfigError("Chaque entrée de deploy.environments doit être un objet avec un `name`.")
+        _check_keys(environment, ENVIRONMENT_KEYS, f"deploy.environments ({environment['name']})")
+    sentry = deploy.get("sentry")
+    if sentry is not None:
+        if not isinstance(sentry, dict) or not SENTRY_KEYS <= set(sentry):
+            raise ConfigError("deploy.sentry doit être un objet avec `org` et `project`.")
+        _check_keys(sentry, SENTRY_KEYS, "deploy.sentry")
+
+
+def load_config(repo_root: Path) -> dict:
+    config = copy.deepcopy(DEFAULTS)
+    path = repo_root / CONFIG_RELATIVE_PATH
+    if not path.is_file():
+        return config
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise ConfigError(f"{CONFIG_RELATIVE_PATH} n'est pas un JSON valide : {error}") from error
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{CONFIG_RELATIVE_PATH} doit contenir un objet JSON.")
+    _check_keys(raw, DEFAULTS, str(CONFIG_RELATIVE_PATH))
+    review = _check_section(raw, "review")
+    for key in ("regression_window_days", "max_inline_comments"):
+        _positive_int(review, key)
+    insights = _check_section(raw, "insights")
+    _positive_int(insights, "re_review_threshold_lines")
+    if not isinstance(insights.get("sensitive_paths", []), list):
+        raise ConfigError("insights.sensitive_paths doit être une liste de chemins.")
+    if "branch_pattern" in insights:
+        try:
+            re.compile(insights["branch_pattern"])
+        except (re.error, TypeError) as error:
+            raise ConfigError(f"insights.branch_pattern n'est pas une regex valide : {error}") from error
+    deploy = _check_section(raw, "deploy")
+    _check_deploy(deploy)
+    for key in ("platform", "host", "base"):
+        if key in raw:
+            config[key] = raw[key]
+    config["review"].update(review)
+    config["insights"].update(insights)
+    config["deploy"].update(deploy)
+    return config
