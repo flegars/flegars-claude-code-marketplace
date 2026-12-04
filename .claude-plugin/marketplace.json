@@ -15,7 +15,7 @@
       "name": "product-toolkit",
       "source": "./plugins/product-toolkit",
       "description": "Boîte à outils produit, de la spec au code : User Stories standardisées (depuis la codebase ou un brief externe), découpage fonctionnel d'une US par critère d'acceptance avec enregistrement Azure DevOps, découpage technique en tasks par couche (back, front, infra, data, QA), et développement d'une US au périmètre strict avec traçabilité critère → code → test",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "author": {
         "name": "Florian Legars"
       },
@@ -23,15 +23,15 @@
       "category": "productivity"
     },
     {
-      "name": "pr-reviewer",
-      "source": "./plugins/pr-reviewer",
-      "description": "Review de code de Pull Requests / Merge Requests en commentaires inline (sévérité, justification, proposition) + synthèse unique, sans note ni approbation. Règles CLAUDE.md du repo, US rattachées, détection des correctifs récents écrasés. GitHub, Azure DevOps (expérimental), GitLab (expérimental) et mode local universel",
-      "version": "2.0.0",
+      "name": "delivery-toolkit",
+      "source": "./plugins/delivery-toolkit",
+      "description": "Boîte à outils de livraison : création de PR / MR aux conventions du repo avec rappel des issues mentionnées, review de code en commentaires inline (GitHub, Azure DevOps, GitLab, local), fiche d'état d'une PR avec verdict « faut-il redemander une review ? », et suivi des déploiements par environnement avec analyse de santé (GitHub Deployments, tags / releases, runs Actions, Sentry)",
+      "version": "3.0.0",
       "author": {
         "name": "Florian Legars"
       },
-      "keywords": ["code-review", "pull-request", "merge-request", "inline-comments", "github", "azure-devops", "gitlab", "claude-md", "user-story"],
-      "category": "quality"
+      "keywords": ["pull-request", "merge-request", "pr-template", "code-review", "inline-comments", "pr-metadata", "re-review", "deployment", "release", "environments", "github-actions", "sentry", "github", "azure-devops", "gitlab"],
+      "category": "engineering"
     },
     {
       "name": "codebase-toolkit",

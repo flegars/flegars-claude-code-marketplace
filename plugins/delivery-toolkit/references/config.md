@@ -1,0 +1,87 @@
+# Configuration : `.claude/delivery-toolkit.json`
+
+Fichier **optionnel**, placé dans le repo concerné (pas dans le plugin) et partagé par les quatre skills. Sans
+lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remote `origin`.
+
+```json
+{
+  "platform": "github",
+  "host": "github.mon-entreprise.fr",
+  "base": "develop",
+  "review": {
+    "regression_window_days": 14,
+    "max_inline_comments": 15
+  },
+  "insights": {
+    "sensitive_paths": ["migrations/", "config/packages/security.yaml"],
+    "re_review_threshold_lines": 30,
+    "branch_pattern": "^(feature|fix|hotfix|chore)/[^/]+/.+$"
+  },
+  "pull_request": {
+    "draft": true
+  },
+  "deploy": {
+    "environments": [
+      { "name": "recette", "github_environment": "staging" },
+      { "name": "production", "github_environment": "production", "tag_pattern": "v*", "sentry_environment": "production" }
+    ],
+    "sentry": { "org": "mon-org", "project": "mon-api" }
+  }
+}
+```
+
+## Racine
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `platform` | déduite du remote | `github` \| `ado` \| `gitlab` \| `local`. Prioritaire sur la déduction depuis le remote ; `--platform` reste prioritaire sur elle. |
+| `host` | déduit du remote | Domaine d'une instance auto-hébergée (GitHub Enterprise, GitLab self-managed). Nécessaire dès que le domaine n'est ni `github.com` ni `gitlab.com`. |
+| `base` | branche par défaut du remote | Branche cible de `/create-pull-request` et du mode local de `/review-pr` (équivalent de `--base`). |
+
+## `review` — `/review-pr`
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `regression_window_days` | `14` | Fenêtre de détection des correctifs récents. `0` désactive la détection. |
+| `max_inline_comments` | `15` | Plafond de commentaires inline par exécution ; le surplus va dans la synthèse. |
+
+## `insights` — `/pr-insights`
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `sensitive_paths` | `[]` | Préfixes ou motifs glob : un changement dessus après approbation rend une nouvelle review **recommandée**. |
+| `re_review_threshold_lines` | `30` | Lignes de code modifiées depuis l'approbation au-delà desquelles une nouvelle review est **recommandée**. |
+| `branch_pattern` | `^(feature\|feat\|fix\|hotfix\|bugfix\|chore\|docs\|refactor\|test\|ci\|perf\|build\|release)/[^/]+/.+$` | Regex de la convention de nommage de branche (`{type}/{nom}/{description}` par défaut). |
+
+## `pull_request` — `/create-pull-request`
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `draft` | `true` | Ouvre la PR en draft. `--draft` / `--ready` restent prioritaires. |
+
+## `deploy` — `/deployment-status`
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `environments` | GitHub Environments du dépôt | Liste ordonnée (de la recette à la prod) des environnements à suivre. |
+| `environments[].name` | — (obligatoire) | Nom affiché. |
+| `environments[].github_environment` | — | Nom du GitHub Environment suivi par l'API Deployments. |
+| `environments[].tag_pattern` | — | Glob de tags (`v*`) utilisé quand l'environnement n'a aucun déploiement GitHub. |
+| `environments[].sentry_environment` | `name` | Environnement Sentry correspondant. |
+| `sentry` | `null` | `{ "org", "project" }` du projet Sentry. Sans lui, le skill cherche le projet via le MCP Sentry. |
+
+Une clé inconnue ou une valeur invalide arrête la commande avec un message explicite. Les clés à plat de la v2
+(`regression_window_days`, `max_inline_comments` à la racine) sont refusées : les déplacer sous `review`.
+
+## Ordre de détection de la plateforme
+
+1. Option `--platform`.
+2. `platform` de ce fichier.
+3. URL de PR passée en argument, si son domaine est reconnu.
+4. URL du remote `origin` : `github.com` → `github` ; `dev.azure.com`, `ssh.dev.azure.com`, `*.visualstudio.com`
+   → `ado` ; `gitlab.com` → `gitlab`.
+5. Domaine inconnu ou pas de remote : mode `local`, avec l'explication de la configuration à ajouter.
+
+`/create-pull-request` crée la PR sur GitHub, Azure DevOps (expérimental) et GitLab (expérimental) ; en local, il
+écrit seulement le titre et la description. `/pr-insights` et `/deployment-status` ne couvrent que GitHub pour l'instant : sur une autre plateforme, ils
+s'arrêtent avec un message explicite.

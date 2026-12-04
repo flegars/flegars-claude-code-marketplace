@@ -1,0 +1,19 @@
+{
+  "name": "deployment-status",
+  "displayName": "Deployment status",
+  "description": "Où une PR, un commit ou un tag est déployé (GitHub Deployments, tags / releases) et santé de chaque environnement (runs GitHub Actions, Sentry)",
+  "version": "3.0.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": [
+    "deployment",
+    "environments",
+    "release",
+    "github-actions",
+    "sentry"
+  ],
+  "category": "Engineering",
+  "updatedAt": "2026-12-04"
+}

@@ -1,0 +1,123 @@
+# Changelog — delivery-toolkit
+
+Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement [SemVer](https://semver.org/lang/fr/).
+
+Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
+
+## [3.0.0] — 2026-12-04
+
+Le plugin `pr-reviewer` devient **`delivery-toolkit`** : il accompagne la livraison d'une PR de la review au
+déploiement. `/review-pr` garde son comportement ; trois skills s'ajoutent.
+
+### ⚠️ Changements cassants
+
+- **Nouveau nom de plugin** : `pr-reviewer` → `delivery-toolkit`. L'agent devient
+  `delivery-toolkit:pr-reviewer`.
+- **Fichier de configuration** : `.claude/pr-reviewer.json` → `.claude/delivery-toolkit.json`, réorganisé en
+  sections. Les clés de review passent sous `review` ; les anciennes clés à plat sont refusées.
+- **Marqueur des commentaires** : `<!-- pr-reviewer:v2 … -->` → `<!-- delivery-toolkit:review-v3 … -->` (et
+  `properties` `delivery-toolkit.*` sur Azure DevOps). Sur une PR déjà relue en v2, le prochain passage ne
+  reconnaît pas les anciens commentaires : il les **reposte** et crée une nouvelle synthèse. Supprimer
+  l'ancienne synthèse à la main si besoin.
+- **Format neutre** : schéma `pr-reviewer/review@2` → `delivery-toolkit/review@3` (contenu inchangé).
+- **Dossier de travail** : `.git/pr-reviewer/` → `.git/delivery-toolkit/review/`.
+- **Scripts** : `skills/review-pr/scripts/prr.py` → `scripts/review.py` (package `dtk` partagé par les
+  quatre skills) ; tests déplacés dans `tests/`.
+
+### Ajouté
+
+- **`/create-pull-request`** (GitHub, Azure DevOps et GitLab expérimentaux, mode local) : crée la PR de la
+  branche courante avec un titre et une description qui suivent les conventions du repo (template de PR,
+  `CLAUDE.md` / `CONTRIBUTING.md`, style des commits et des PR récentes). Rappelle les issues, US, work items
+  et tickets mentionnés dans les commits, le nom de branche et la conversation, avec un mot-clé de clôture
+  quand la PR les résout. Pousse la branche si besoin (jamais de push forcé), refuse un doublon, montre un
+  aperçu avant de créer, draft par défaut (`pull_request.draft`), `--dry-run`.
+- **`/pr-insights [url|numéro]`** (GitHub, lecture seule) : identité et état de merge, labels, milestone,
+  assignees, reviewers demandés, US liées, taille, tags contenant déjà le merge, conventions (branche, titre et
+  commits Conventional Commits), checks CI (échecs, en cours, checks requis manquants), dernier état de review
+  par reviewer, threads non résolus, protection de la branche cible (classique et rulesets).
+- **Verdict « faut-il redemander une review ? »** : delta réel du contenu de la PR depuis chaque approbation
+  (rebase et merge de la base exclus), classé en `non_necessaire` / `optionnelle` / `recommandee` / `requise`,
+  avec raisons et fichiers. Tient compte des chemins sensibles, des approbations révoquées et de
+  `require_last_push_approval`.
+- **`/deployment-status [PR|sha|tag|branche]`** (GitHub, lecture seule) : statut par environnement (déployé,
+  en cours, en échec, retiré, pas encore) via GitHub Deployments, repli sur les tags et releases ; run GitHub
+  Actions et jobs en échec ; analyse Sentry (issues nouvelles et régressées depuis le déploiement) via le MCP
+  Sentry ou la CLI ; verdict de santé sain / à surveiller / dégradé / inconnu.
+- Sections `insights` (`sensitive_paths`, `re_review_threshold_lines`, `branch_pattern`), `pull_request`
+  (`draft`) et `deploy` (`environments`, `sentry`) dans la configuration.
+
+### Migration depuis `pr-reviewer` 2.x
+
+| 2.x | 3.0.0 |
+|---|---|
+| `/plugin install pr-reviewer@flegars-perso-marketplace` | `/plugin uninstall pr-reviewer@flegars-perso-marketplace` puis `/plugin install delivery-toolkit@flegars-perso-marketplace` |
+| `.claude/pr-reviewer.json` | `.claude/delivery-toolkit.json` |
+| `{ "max_inline_comments": 15, "regression_window_days": 14 }` | `{ "review": { "max_inline_comments": 15, "regression_window_days": 14 } }` |
+| `subagent_type: pr-reviewer:pr-reviewer` | `subagent_type: delivery-toolkit:pr-reviewer` |
+| `python3 plugins/pr-reviewer/skills/review-pr/tests/test_prr.py` | `python3 -m unittest discover -s plugins/delivery-toolkit/tests` |
+
+## [2.0.0] — `pr-reviewer` — 2026-11-24
+
+Refonte : le plugin passe d'une **notation de PR** à une **review de code** qui relève des problèmes concrets en
+commentaires inline, quelle que soit la plateforme d'hébergement.
+
+### ⚠️ Changements cassants
+
+- **Plus de note /20 ni de rapport figé.** La grille de notation (`scoring-rubric.md`), le template de rapport
+  (`review-template.md`), la détection de stack et les sections « Points forts » / « Recommandations » sont
+  supprimés.
+- **Le commentaire global noté est remplacé** par une synthèse unique, mise à jour à chaque passage, sans note.
+- **Azure DevOps passe par la CLI `az`** (extension `azure-devops`) au lieu du MCP `devops`.
+- **Options** : `--inline` est ignoré (publier est le comportement par défaut) ; `--local` devient un alias
+  déprécié de `--platform local`.
+- **Plus de question sur le mode de sortie ni de confirmation avant publication**, y compris sur GitHub.
+- **Fichiers locaux** : `reviews/PR-<id>.md` devient `reviews/<pr-id|branche>-<horodatage>.md`, accompagné d'un
+  `.json` au format neutre.
+
+### Ajouté
+
+- Commentaires inline structurés : sévérité (`bloquant` | `important` | `suggestion` | `question`), problème,
+  justification (règle CLAUDE.md, fichier existant ou commit cité), proposition.
+- Application des `CLAUDE.md` **du repo relu** (racine + dossiers parents des fichiers modifiés), citation de
+  la règle (`rule_ref`) dans chaque commentaire qui en découle.
+- Contexte fonctionnel limité aux US / issues **rattachées directement** à la PR : critères non couverts et
+  modifications hors périmètre.
+- Détection de risque de régression : `git blame` des lignes remplacées, question posée quand un correctif
+  (`fix`, `hotfix`, `bugfix`) les a modifiées dans les 14 derniers jours (configurable).
+- Axes de review : duplication et réutilisation vérifiées dans tout le repo, interfaces (deux cas précis),
+  silence sur le style couvert par un linter configuré.
+- Architecture cœur / adaptateurs : format interne neutre, adaptateurs **GitHub** (une seule review via
+  `POST …/pulls/{n}/reviews`), **Azure DevOps** et **GitLab** (expérimentaux).
+- Détection de la plateforme : `--platform`, puis `.claude/pr-reviewer.json`, puis remote `origin` ; domaine
+  inconnu → mode local.
+- **Mode local** universel, sans authentification (`--platform local`, `--base`).
+- **`--dry-run`** : rapport local + payloads natifs, aucun appel d'écriture.
+- **`--request-changes`** : statut natif « changements demandés » si le verdict est `blocking`. Sans cette
+  option, la review n'est jamais bloquante. Le plugin n'approuve jamais.
+- Plafond de commentaires inline (15 par défaut), priorisés par sévérité ; surplus et lignes hors diff dans la
+  synthèse.
+- Idempotence : marqueur caché `<!-- pr-reviewer:v2 … -->` (et `properties` de thread sur Azure DevOps), pas de
+  doublon sur la même plage, synthèse mise à jour.
+- Fichier de configuration `.claude/pr-reviewer.json` (`platform`, `host`, `base`, `regression_window_days`,
+  `max_inline_comments`).
+- Tests (`skills/review-pr/tests`) : analyse du diff, sélection, payloads des trois adaptateurs, absence
+  d'approbation, cœur sans référence de plateforme, mode local de bout en bout.
+
+### Migration depuis la v1 (0.x)
+
+| v1 | v2 |
+|---|---|
+| `/review-pr <url>` (note + commentaires) | `/review-pr <url>` (commentaires inline + synthèse) |
+| `/review-pr --inline` | `/review-pr` (option ignorée) |
+| `/review-pr --local` | `/review-pr --platform local` (l'ancienne forme reste acceptée) |
+| Question « mode de sortie » / confirmation GitHub | Publication directe ; `--dry-run` pour voir avant de poster |
+| MCP `devops` pour Azure DevOps | `az login` puis `az extension add --name azure-devops` |
+| Note /20 et grille par stack | Supprimées ; la synthèse donne le nombre de problèmes par sévérité et un verdict |
+| `reviews/PR-<id>.md` | `reviews/pr-<id>-<horodatage>.md` + `.json` (mode local et `--dry-run`) |
+
+Les anciens commentaires notés de la v1 ne sont ni modifiés ni supprimés : la v2 ne gère que ses propres
+commentaires, reconnus par leur marqueur.
+
+Prérequis : Python 3.10+ (bibliothèque standard uniquement) et `git`. Pour publier : `gh`, `az` ou `glab`
+authentifié.
