@@ -1,6 +1,6 @@
 ---
 name: us-reviewer
-description: "Vérifie qu'une implémentation respecte strictement le périmètre d'une User Story : couverture critère → test, absence de code hors-périmètre, journal des hypothèses exhaustif, non-régression. Produit une fiche de revue structurée à intégrer au rapport final. Lecture seule. Invoqué par la commande /us-developer:develop-us à l'étape 7 (vérification)."
+description: "Vérifie qu'une implémentation respecte strictement le périmètre d'une User Story : couverture critère → test, absence de code hors-périmètre, journal des hypothèses exhaustif, non-régression. Produit une fiche de revue structurée à intégrer au rapport final. Lecture seule. Invoqué par la commande /product-toolkit:develop-us à l'étape 7 (vérification)."
 tools:
   - Read
   - Glob

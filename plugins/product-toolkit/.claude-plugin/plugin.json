@@ -1,0 +1,11 @@
+{
+  "name": "product-toolkit",
+  "description": "Boîte à outils produit, de la spec au code : User Stories standardisées (depuis la codebase ou un brief externe), découpage fonctionnel d'une US par critère d'acceptance avec enregistrement Azure DevOps, découpage technique en tasks par couche (back, front, infra, data, QA), et développement d'une US au périmètre strict avec traçabilité critère → code → test",
+  "version": "1.0.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["specification", "user-story", "spec", "codebase", "brief", "mockup", "product-owner", "documentation", "task", "breakdown", "technical-tasks", "layer", "azure-devops", "github", "implementation", "acceptance-criteria", "traceability", "strict-scope"]
+}

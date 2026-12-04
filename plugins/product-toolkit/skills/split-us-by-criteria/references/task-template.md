@@ -1,6 +1,6 @@
 # Template standardisé d'une Task
 
-> Ce template est la **structure de référence figée** utilisée par le skill `split-us-by-criteria` du plugin `spec-writer`. Toute task issue du découpage d'une User Story DOIT respecter intégralement cette structure et l'ordre des sections.
+> Ce template est la **structure de référence figée** utilisée par le skill `split-us-by-criteria` du plugin `product-toolkit`. Toute task issue du découpage d'une User Story DOIT respecter intégralement cette structure et l'ordre des sections.
 
 Le découpage produit une **liste ordonnée** de tasks. Chaque task est autonome, testable, et couvre une part précise du périmètre de l'US parente. Chaque section ci-dessous est obligatoire sauf mention explicite « *(si applicable)* ».
 
