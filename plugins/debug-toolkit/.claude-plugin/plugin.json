@@ -1,11 +1,11 @@
 {
   "name": "debug-toolkit",
-  "description": "Boîte à outils de recherche et de résolution de bugs. Premier skill : debug-runbook, diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention",
-  "version": "0.1.0",
+  "description": "Boîte à outils de recherche et de résolution de bugs : deep-debugging, recherche de la cause racine d'un bug (issue Sentry, issue GitHub ou description) correction de fond plutôt que rustine, consignée dans le runbook ; debug-runbook, diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention",
+  "version": "0.2.0",
   "author": {
     "name": "Florian Legars",
     "email": "legars.florian@gmail.com"
   },
   "license": "MIT",
-  "keywords": ["debug", "bug", "runbook", "incident", "production", "support", "sql", "documentation"]
+  "keywords": ["debug", "bug", "runbook", "incident", "production", "support", "sql", "documentation", "root-cause", "sentry", "github"]
 }

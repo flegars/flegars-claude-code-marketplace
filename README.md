@@ -264,12 +264,25 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 
 ### [`debug-toolkit`](./plugins/debug-toolkit)
 
-> Boîte à outils de recherche et de résolution de bugs. Premier outil : diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention.
+> Boîte à outils de recherche et de résolution de bugs : recherche de la cause racine d'un bug avec correction de fond plutôt que rustine, et diagnostic guidé des incidents de production récurrents à partir du runbook de débug du projet courant.
 
-**À quoi ça sert** — Regrouper dans un même plugin les outils dédiés à la chasse aux bugs. Il embarque aujourd'hui le skill `debug-runbook`. Les incidents de données récurrents (doublon créé par une synchro, identifiant externe devenu invalide, entité jamais créée dans un système aval) se corrigent souvent à la main en base, selon une procédure que seuls quelques développeurs connaissent. Le plugin s'appuie sur un **runbook versionné dans le dépôt du projet** (`docs/debug/runbook-*.md`) : il reconnaît la fiche qui correspond au symptôme décrit, déroule le diagnostic, puis la résolution. Chaque intervention complète le runbook, qui devient le cahier des charges d'un futur outil d'intervention qui évitera la connexion directe à la base. Le contenu métier (tables, flux, procédures) reste dans le dépôt du projet, jamais dans le plugin.
+**À quoi ça sert** — Regrouper dans un même plugin les outils dédiés à la chasse aux bugs. Il embarque deux skills complémentaires.
+
+`deep-debugging` traite un bug **dans le code** : à partir d'une issue Sentry, d'une issue GitHub ou d'une simple description, il remonte du point de crash jusqu'à l'endroit où l'état invalide est produit, prouve la cause par un test de reproduction et propose une correction qui rend le défaut impossible — pas un null-check au point de crash ni un `try/catch` qui fait taire Sentry. Le bug est consigné dans le runbook du projet, qui sert de mémoire commune aux deux skills.
+
+`debug-runbook` traite les **données** laissées en mauvais état. Les incidents de données récurrents (doublon créé par une synchro, identifiant externe devenu invalide, entité jamais créée dans un système aval) se corrigent souvent à la main en base, selon une procédure que seuls quelques développeurs connaissent. Le plugin s'appuie sur un **runbook versionné dans le dépôt du projet** (`docs/debug/runbook-*.md`) : il reconnaît la fiche qui correspond au symptôme décrit, déroule le diagnostic, puis la résolution. Chaque intervention complète le runbook, qui devient le cahier des charges d'un futur outil d'intervention qui évitera la connexion directe à la base. Le contenu métier (tables, flux, procédures) reste dans le dépôt du projet, jamais dans le plugin.
 
 **Ce que ça apporte :**
 
+- **Slash command `/deep-debugging`** (forme complète : `/debug-toolkit:deep-debugging`) — Analyse en lecture seule, puis implémentation sur accord :
+  1. **Acquisition** — Issue Sentry (MCP Sentry, puis CLI/API, puis copier-coller), issue GitHub (`gh issue view`, commentaires et issues liées compris) ou description libre ; séparation explicite des **faits** et des **hypothèses**
+  2. **Localisation** — Frames → `fichier:ligne` lus, sur le code de la release concernée ; recherche du commit de régression (`git log -S`, `blame`)
+  3. **Origine** — Remontée à rebours du symptôme jusqu'à l'invariant rompu, chaque maillon ancré dans le code, niveau de confiance annoncé (prouvée / probable / hypothèse)
+  4. **Reproduction** — Test minimal qui échoue pour la raison identifiée
+  5. **Solution de fond** — Grille anti-rustine (null-check, `try/catch` qui avale, cas particulier, retry, correction de la donnée seule), correction à l'origine, état invalide rendu irreprésentable si proportionné, **occurrences sœurs** recherchées
+  6. **Consignation** — Réponse courte dans la conversation (pas de rapport à part), puis proposition d'une fiche `BUG-NN` (ajout ou mise à jour) dans le runbook du projet, au format de `debug-runbook`, écrite seulement après accord
+  7. **Implémentation en TDD sur accord**, sans commit ; renvoi vers `/debug-runbook` quand des données de prod sont à réparer
+- **Guide d'acquisition** (`references/sources.md`) — Accès et données à extraire pour Sentry, GitHub et description libre.
 - **Slash command `/debug-runbook`** (forme complète : `/debug-toolkit:debug-runbook`) — Flow en 4 phases :
   1. **Localisation** — Recherche du runbook du projet (`docs/debug/runbook-*.md`), proposition d'en créer un s'il n'existe pas
   2. **Reconnaissance** — Rapprochement du symptôme avec une fiche `BUG-NN`, suivi des fiches liées (même cause racine), refus de forcer un incident dans une fiche voisine
@@ -277,7 +290,7 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
   4. **Enrichissement** — Mise à jour de la fiche existante (questions ouvertes résolues, points d'attention découverts) ou entretien en 5 questions pour un incident nouveau, puis ajout d'une fiche ancrée dans le code
 - **Template de fiche figé** (`references/fiche-template.md`) — Services / Déclencheur / Fréquence / Lien, puis Symptôme, Flux, Cause identifiée, Diagnostic, Résolution manuelle, Outillage existant, Points d'attention, Ce que l'outil d'intervention devrait proposer (détection, actions, garde-fous), Questions ouvertes.
 
-**Quand l'utiliser** — Dès qu'un incident de données en production se présente (« j'ai encore le bug de … », « un commercial me remonte que … »), pour suivre la procédure éprouvée au lieu de la réinventer. Ou pour documenter un incident qu'on vient de corriger à la main, afin que le suivant ne reparte pas de zéro.
+**Quand l'utiliser** — `/deep-debugging` dès qu'une issue Sentry, un ticket de bug ou un comportement anormal demande une vraie correction, surtout quand la tentation est de « juste ajouter un check ». `/debug-runbook` dès qu'un incident de données en production se présente (« j'ai encore le bug de … », « un commercial me remonte que … »), pour suivre la procédure éprouvée au lieu de la réinventer. Ou pour documenter un incident qu'on vient de corriger à la main, afin que le suivant ne reparte pas de zéro.
 
 ## Structure
 
@@ -405,6 +418,11 @@ flegars-claude-code-marketplace/
 │       ├── .claude-plugin/
 │       │   └── plugin.json
 │       └── skills/
+│           ├── deep-debugging/
+│           │   ├── SKILL.md
+│           │   ├── metadata.json
+│           │   └── references/
+│           │       └── sources.md           # acquisition Sentry / GitHub / description
 │           └── debug-runbook/
 │               ├── SKILL.md
 │               ├── metadata.json
