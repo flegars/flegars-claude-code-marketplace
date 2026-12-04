@@ -1,0 +1,13 @@
+{
+  "name": "debug-runbook",
+  "displayName": "Debug Runbook",
+  "description": "Guide le diagnostic et la résolution d'un incident de production récurrent à partir du runbook de débug du projet courant, produit les requêtes SQL paramétrées à exécuter par l'humain, et enrichit le runbook à chaque incident nouveau ou trou comblé",
+  "version": "0.1.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": ["debug", "runbook", "incident", "production", "support", "sql", "documentation"],
+  "category": "Engineering",
+  "updatedAt": "2026-12-02"
+}

@@ -65,6 +65,17 @@
       },
       "keywords": ["user-story", "implementation", "github", "azure-devops", "acceptance-criteria", "traceability", "strict-scope"],
       "category": "engineering"
+    },
+    {
+      "name": "debug-toolkit",
+      "source": "./plugins/debug-toolkit",
+      "description": "Boîte à outils de recherche et de résolution de bugs : diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant (requêtes SQL paramétrées exécutées par l'humain), avec enrichissement du runbook à chaque intervention",
+      "version": "0.1.0",
+      "author": {
+        "name": "Florian Legars"
+      },
+      "keywords": ["debug", "bug", "runbook", "incident", "production", "support", "sql", "documentation"],
+      "category": "engineering"
     }
   ]
 }

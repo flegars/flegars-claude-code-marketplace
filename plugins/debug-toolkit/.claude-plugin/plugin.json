@@ -1,0 +1,11 @@
+{
+  "name": "debug-toolkit",
+  "description": "Boîte à outils de recherche et de résolution de bugs. Premier skill : debug-runbook, diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention",
+  "version": "0.1.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["debug", "bug", "runbook", "incident", "production", "support", "sql", "documentation"]
+}
