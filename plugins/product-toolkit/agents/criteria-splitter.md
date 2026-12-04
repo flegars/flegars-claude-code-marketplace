@@ -1,6 +1,6 @@
 ---
 name: criteria-splitter
-description: "Découpe une User Story déjà rédigée en tasks atomiques, actionnables et testables, suivant le template figé du plugin spec-writer. Utilise ce sous-agent quand une US validée doit être décomposée en unités de travail (avec dépendances, estimation et, si demandé, mapping vers les fichiers du code). Chaque critère d'acceptance de l'US est couvert par au moins une task. Invoqué par le skill /split-us-by-criteria mais peut aussi être appelé directement."
+description: "Découpe une User Story déjà rédigée en tasks atomiques, actionnables et testables, suivant le template figé du plugin product-toolkit. Utilise ce sous-agent quand une US validée doit être décomposée en unités de travail (avec dépendances, estimation et, si demandé, mapping vers les fichiers du code). Chaque critère d'acceptance de l'US est couvert par au moins une task. Invoqué par le skill /split-us-by-criteria mais peut aussi être appelé directement."
 tools:
   - Read
   - Glob

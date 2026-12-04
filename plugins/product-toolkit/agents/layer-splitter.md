@@ -1,6 +1,6 @@
 ---
 name: layer-splitter
-description: "Découpe une User Story ou une spec libre (spec technique, brief, epic) en tasks techniques par couche (BACK, FRONT, INFRA, DATA, QA), suivant le template de task technique figé du plugin spec-writer. Chaque task appartient à une seule couche, s'articule avec les autres via des contrats d'interface définis une seule fois, et reprend le socle de Definition of Done de sa couche. Chaque exigence de la source est couverte par au moins une task. Invoqué par le skill /split-spec-by-layer mais peut aussi être appelé directement."
+description: "Découpe une User Story ou une spec libre (spec technique, brief, epic) en tasks techniques par couche (BACK, FRONT, INFRA, DATA, QA), suivant le template de task technique figé du plugin product-toolkit. Chaque task appartient à une seule couche, s'articule avec les autres via des contrats d'interface définis une seule fois, et reprend le socle de Definition of Done de sa couche. Chaque exigence de la source est couverte par au moins une task. Invoqué par le skill /split-spec-by-layer mais peut aussi être appelé directement."
 tools:
   - Read
   - Glob

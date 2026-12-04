@@ -1,6 +1,6 @@
 # Template standardisé d'une Task technique
 
-> Ce template est la **structure de référence figée** utilisée par le skill `split-spec-by-layer` du plugin `spec-writer`. Toute task technique issue du découpage d'une US ou d'une spec DOIT respecter intégralement cette structure, l'ordre des sections et le référentiel des couches ci-dessous.
+> Ce template est la **structure de référence figée** utilisée par le skill `split-spec-by-layer` du plugin `product-toolkit`. Toute task technique issue du découpage d'une US ou d'une spec DOIT respecter intégralement cette structure, l'ordre des sections et le référentiel des couches ci-dessous.
 
 Le découpage produit une **liste ordonnée** de tasks techniques. Chaque task appartient à **une seule couche**, couvre une part précise des exigences de la source, et s'articule avec les autres tasks via des **contrats d'interface** explicites. Chaque section est obligatoire sauf mention explicite « *(si applicable)* ».
 

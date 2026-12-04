@@ -1,9 +1,11 @@
 ---
-description: "Développe une User Story au périmètre strict : acquisition multi-sources (GitHub / Azure DevOps / fichier .md / markdown collé), extraction des critères d'acceptation, plan, gates de clarification + validation, implémentation, tests critère-par-critère, rapport de traçabilité."
+name: develop-us
+description: "Développe une User Story au périmètre strict : acquisition multi-sources (GitHub / Azure DevOps / fichier .md / markdown collé), extraction des critères d'acceptation, plan, gates de clarification + validation, implémentation, tests critère-par-critère, rapport de traçabilité. Déclencher quand l'utilisateur dit : /develop-us, 'développe cette US', 'implémente cette US au périmètre strict', ou fournit une US (issue GitHub, work item Azure DevOps, fichier .md, markdown collé) à implémenter."
+user_invocable: true
 argument-hint: "<github-url | azure-url | chemin.md | markdown> [--auto]"
 ---
 
-# /us-developer:develop-us
+# Develop US
 
 Développe la User Story passée en `$ARGUMENTS` en respectant son périmètre **strict** : rien de moins (chaque critère d'acceptation est couvert ou explicitement signalé), rien de plus (pas de gold-plating, pas de feature « bonus », pas de modification hors périmètre).
 

@@ -2,7 +2,7 @@
 
 > Ce template est la **structure de référence figée** utilisée par le skill `fullstack-specialist` du plugin `codebase-toolkit`. Le contrat est rédigé et **validé par l'utilisateur avant toute délégation** : il devient la **source unique** que le back produit et que le front consomme.
 >
-> Il détaille la section « Contrat d'interface » des tasks techniques produites par `/spec-writer:split-spec-by-layer` : un contrat issu d'une task `BACK` s'y transpose champ pour champ.
+> Il détaille la section « Contrat d'interface » des tasks techniques produites par `/product-toolkit:split-spec-by-layer` : un contrat issu d'une task `BACK` s'y transpose champ pour champ.
 
 ## Règles
 

@@ -83,4 +83,4 @@ Si des `[RUPTURE]` restent ouvertes, proposer de relancer `/trace-flow` sur le p
 - **Lecture seule** : aucune modification du code ; seul le fichier de sortie peut être écrit, sur confirmation.
 - **Pas d'invention** : une étape non lue n'existe pas ; une incertitude est une `[RUPTURE]`.
 - **Un flux et un scénario par invocation.**
-- **Suites possibles** : `/codebase-toolkit:backend-specialist` ou `/codebase-toolkit:frontend-specialist` pour agir sur un point d'attention ; `/spec-writer:write-us-from-code` pour formaliser une évolution du flux.
+- **Suites possibles** : `/codebase-toolkit:backend-specialist` ou `/codebase-toolkit:frontend-specialist` pour agir sur un point d'attention ; `/product-toolkit:write-us-from-code` pour formaliser une évolution du flux.
