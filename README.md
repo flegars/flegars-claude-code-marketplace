@@ -86,17 +86,24 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 
 ### [`delivery-toolkit`](./plugins/delivery-toolkit)
 
-> Boîte à outils de livraison d'une PR, de la review au déploiement : review de code en commentaires inline, fiche d'état de la PR avec verdict « faut-il redemander une review ? », puis suivi et analyse du déploiement dans chaque environnement.
+> Boîte à outils de livraison d'une PR, de son ouverture au déploiement : création de la PR aux conventions du repo, review de code en commentaires inline, fiche d'état de la PR avec verdict « faut-il redemander une review ? », puis suivi et analyse du déploiement dans chaque environnement.
 
 > ⚠️ **v3.0.0 — renommage.** Ce plugin s'appelait `pr-reviewer`. Le désinstaller (`/plugin uninstall pr-reviewer@flegars-perso-marketplace`), puis `/plugin install delivery-toolkit@flegars-perso-marketplace`. La configuration devient `.claude/delivery-toolkit.json` (organisée en sections) et le marqueur des commentaires change : une PR déjà relue en v2 recevra de nouveaux commentaires au prochain passage. Détail dans la [migration depuis `pr-reviewer` 2.x](./plugins/delivery-toolkit/CHANGELOG.md#migration-depuis-pr-reviewer-2x).
 
-**À quoi ça sert** — Suivre une PR jusqu'en production sans changer d'outil. Trois points d'entrée, qui partagent la détection de plateforme et la configuration :
+**À quoi ça sert** — Suivre une PR jusqu'en production sans changer d'outil. Quatre points d'entrée, qui partagent la détection de plateforme et la configuration :
 
+- **Ouvrir** — `/create-pull-request` : la PR de la branche courante, avec un titre et une description aux conventions du repo, qui rappellent les issues évoquées pendant le développement.
 - **Relire** — `/review-pr` : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
 - **Faire le point** — `/pr-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
 - **Suivre la mise en production** — `/deployment-status` : dans quels environnements le changement est arrivé, et comment ils se portent depuis.
 
 **Ce que ça apporte :**
+
+#### Création de PR — `/create-pull-request [--base <branche>] [--draft|--ready] [--platform github|ado|gitlab|local] [--dry-run] [--yes]`
+
+- **Conventions du repo d'abord** — template de PR (GitHub, Azure DevOps, GitLab, y compris par branche cible), règles des `CLAUDE.md` / `CONTRIBUTING.md`, style des titres de PR récentes et des commits de la base (Conventional Commits, scope), config commitlint. Sans convention : un titre court à l'impératif et une description Résumé / Changements / Issues liées / Points d'attention / Plan de test.
+- **Issues rappelées** — toute issue, US, work item ou ticket mentionné dans les commits, le nom de branche ou la conversation est cité dans la description : `#12`, `owner/repo#12`, `GH-12`, URL d'issue, `AB#42`, `US5525`, clés `FS-4567` / Jira. Titre et état vérifiés sur la plateforme ; une PR citée par erreur comme issue est reconnue. Mot-clé de clôture (`Closes #12`) seulement si la PR résout l'issue et cible la branche par défaut ; work items Azure DevOps liés nativement.
+- **Sûr** — refuse une PR déjà ouverte pour la branche, pousse la branche si elle est absente ou en retard sur `origin` mais **jamais en force**, refuse de créer si de nouveaux commits sont apparus depuis la rédaction, montre un aperçu avant de créer (`--yes` pour s'en passer), draft par défaut, `--dry-run` pour voir la commande native sans rien envoyer.
 
 #### Review de code — `/review-pr [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]`
 
@@ -152,6 +159,7 @@ GitHub, lecture seule.
   "platform": "github",
   "review":   { "regression_window_days": 14, "max_inline_comments": 15 },
   "insights": { "sensitive_paths": ["migrations/"], "re_review_threshold_lines": 30 },
+  "pull_request": { "draft": true },
   "deploy": {
     "environments": [
       { "name": "recette", "github_environment": "staging" },
@@ -162,11 +170,11 @@ GitHub, lecture seule.
 }
 ```
 
-Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `origin` ; domaine inconnu → mode local (`/review-pr`) ou arrêt explicite (`/pr-insights`, `/deployment-status`, GitHub uniquement pour l'instant). Détail : [`config.md`](./plugins/delivery-toolkit/references/config.md) et [`platforms.md`](./plugins/delivery-toolkit/skills/review-pr/references/platforms.md).
+Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `origin` ; domaine inconnu → mode local (`/review-pr`, `/create-pull-request` qui écrit alors le titre et la description dans des fichiers) ou arrêt explicite (`/pr-insights`, `/deployment-status`, GitHub uniquement pour l'instant). Détail : [`config.md`](./plugins/delivery-toolkit/references/config.md) et [`platforms.md`](./plugins/delivery-toolkit/skills/review-pr/references/platforms.md).
 
 **Tests** — `python3 -m unittest discover -s plugins/delivery-toolkit/tests`.
 
-**Quand l'utiliser** — `/review-pr` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pr-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
+**Quand l'utiliser** — `/create-pull-request` quand la branche est prête à être proposée, pour ne plus rédiger la PR à la main ni oublier un ticket. `/review-pr` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pr-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
 
 ### [`codebase-toolkit`](./plugins/codebase-toolkit)
 
@@ -337,17 +345,24 @@ flegars-claude-code-marketplace/
 │   │   ├── agents/
 │   │   │   └── pr-reviewer.md          # cœur de review, sans référence de plateforme
 │   │   ├── references/
-│   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 3 skills
+│   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 4 skills
 │   │   ├── scripts/                    # premier plugin à mutualiser des scripts entre skills
+│   │   │   ├── pull_request.py         # /create-pull-request : collect / create
 │   │   │   ├── review.py               # /review-pr : collect / publish
 │   │   │   ├── insights.py             # /pr-insights : collect
 │   │   │   ├── deploy.py               # /deployment-status : collect
 │   │   │   └── dtk/
 │   │   │       ├── platforms/          # détection, adaptateurs github / ado / gitlab / local, lecteur GitHub
+│   │   │       ├── pull_request/       # issues mentionnées, conventions du repo, état du push
 │   │   │       ├── review/             # diff, sélection, régression, rendu
 │   │   │       ├── insights/           # métadonnées, verdict de nouvelle review
 │   │   │       └── deploy/             # statut par environnement
 │   │   ├── skills/
+│   │   │   ├── create-pull-request/
+│   │   │   │   ├── SKILL.md
+│   │   │   │   ├── metadata.json
+│   │   │   │   └── references/
+│   │   │   │       └── pr-writing-rules.md # titre, description, écriture des issues
 │   │   │   ├── review-pr/
 │   │   │   │   ├── SKILL.md
 │   │   │   │   ├── metadata.json
