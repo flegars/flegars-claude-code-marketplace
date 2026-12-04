@@ -12,14 +12,14 @@
   },
   "plugins": [
     {
-      "name": "spec-writer",
-      "source": "./plugins/spec-writer",
-      "description": "Rédaction de spec : User Stories standardisées (depuis la codebase ou un brief externe), découpage fonctionnel d'une US par critère d'acceptance avec enregistrement Azure DevOps, et découpage technique d'une US ou d'une spec en tasks par couche (back, front, infra, data, QA)",
+      "name": "product-toolkit",
+      "source": "./plugins/product-toolkit",
+      "description": "Boîte à outils produit, de la spec au code : User Stories standardisées (depuis la codebase ou un brief externe), découpage fonctionnel d'une US par critère d'acceptance avec enregistrement Azure DevOps, découpage technique en tasks par couche (back, front, infra, data, QA), et développement d'une US au périmètre strict avec traçabilité critère → code → test",
       "version": "1.0.0",
       "author": {
         "name": "Florian Legars"
       },
-      "keywords": ["specification", "user-story", "spec", "codebase", "brief", "mockup", "product-owner", "documentation", "task", "breakdown", "technical-tasks", "layer", "azure-devops"],
+      "keywords": ["specification", "user-story", "spec", "codebase", "brief", "mockup", "product-owner", "documentation", "task", "breakdown", "technical-tasks", "layer", "azure-devops", "github", "implementation", "acceptance-criteria", "traceability", "strict-scope"],
       "category": "productivity"
     },
     {
@@ -37,7 +37,7 @@
       "name": "codebase-toolkit",
       "source": "./plugins/codebase-toolkit",
       "description": "Boîte à outils pour travailler sur la codebase courante en s'alignant strictement sur ses patterns : experts back-end PHP/Symfony et front-end React, feature fullstack pilotée par un contrat d'API, audit back-end module par module, cartographie d'onboarding et traçage d'un flux de bout en bout",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "author": {
         "name": "Florian Legars"
       },
@@ -54,17 +54,6 @@
       },
       "keywords": ["github", "activity", "standup", "daily", "recap", "gh-cli"],
       "category": "productivity"
-    },
-    {
-      "name": "us-developer",
-      "source": "./plugins/us-developer",
-      "description": "Développe une User Story au périmètre strict (GitHub / Azure DevOps / fichier .md / markdown collé) avec traçabilité critère d'acceptation → code → test, gates de clarification et de validation, et rapport final structuré",
-      "version": "0.1.0",
-      "author": {
-        "name": "Florian Legars"
-      },
-      "keywords": ["user-story", "implementation", "github", "azure-devops", "acceptance-criteria", "traceability", "strict-scope"],
-      "category": "engineering"
     },
     {
       "name": "debug-toolkit",
