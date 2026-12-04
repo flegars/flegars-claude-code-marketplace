@@ -45,17 +45,6 @@
       "category": "engineering"
     },
     {
-      "name": "daily-activity",
-      "source": "./plugins/daily-activity",
-      "description": "Récapitule l'activité GitHub de l'utilisateur courant sur les dernières 24 heures glissantes (PRs, commits, issues, threads de review) via la CLI gh (recherche globale + feed d'événements)",
-      "version": "1.0.0",
-      "author": {
-        "name": "Florian Legars"
-      },
-      "keywords": ["github", "activity", "standup", "daily", "recap", "gh-cli"],
-      "category": "productivity"
-    },
-    {
       "name": "debug-toolkit",
       "source": "./plugins/debug-toolkit",
       "description": "Boîte à outils de recherche et de résolution de bugs : diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant (requêtes SQL paramétrées exécutées par l'humain), avec enrichissement du runbook à chaque intervention",

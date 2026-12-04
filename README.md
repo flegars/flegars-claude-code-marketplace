@@ -262,26 +262,6 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 
 **Quand l'utiliser** — `/map-codebase` à l'arrivée sur un repo ou avant une revue d'architecture. `/trace-flow` pour déboguer, préparer une revue ou rédiger une US à partir d'un comportement existant. `/backend-specialist` et `/frontend-specialist` pour une intervention d'un seul côté qui doit éviter à la fois le sur-engineering et la dette. `/fullstack-specialist` dès qu'une feature exige un endpoint et un écran. `/audit-codebase` pour un état des lieux back-end ou pour cadrer un chantier de réduction de complexité.
 
-### [`daily-activity`](./plugins/daily-activity)
-
-> Récapitule l'activité GitHub de l'utilisateur courant sur les dernières 24 heures glissantes.
-
-**À quoi ça sert** — Préparer son daily, retrouver ce sur quoi on a touché avant un changement de contexte, ou auditer ses propres traces. Le plugin agrège **Pull Requests** (créées / mergées / reviewées / commentées / en attente de review), **commits**, **issues** (créées / fermées / commentées) et **threads de review** (commentaires postés + réponses reçues). Source unique : la **CLI `gh`** — recherche globale (`gh search prs|commits|issues`), API REST (`gh api`) et **feed d'événements utilisateur** (`/users/<login>/events`) comme socle de collecte. Read-only par construction (`gh search`, `gh api` en GET, `git log`) : aucune écriture côté GitHub.
-
-**Ce que ça apporte :**
-
-- **Slash command `/daily-activity [--hours=N] [--repo=<owner/name>] [--org=<org>] [--host=<hostname>] [--save]`** — Orchestre un flow en 4 phases :
-  1. **Préparation** — Calcul de la fenêtre `now − N heures`, vérification de `gh` (binaire / auth / scopes / quota API), résolution de l'identité (`gh api user`)
-  2. **Collecte** — Feed d'événements comme socle (`PushEvent`, `PullRequestEvent`, `PullRequestReviewEvent`, `IssueCommentEvent`…), croisé avec les recherches ciblées (`--author=@me`, `--reviewed-by=@me`, `--review-requested=@me`, `--commenter=@me`) et les threads de review (`/pulls/<n>/comments`, `/reviews`)
-  3. **Filtrage côté client** — Re-filtrage strict sur la fenêtre `[since, now]` (les qualifiers de recherche s'appliquent à la journée et à la dernière mise à jour globale, pas à l'action précise), déduplication des PRs croisées
-  4. **Restitution** — Rapport markdown inline (par défaut) ou sauvegarde dans `daily-activity/YYYY-MM-DD.md` avec `--save`
-- **Format de rapport figé** — Structure imposée : en-tête (fenêtre, compte + hôte, périmètre) / **📊 Résumé** chiffré / **🟢 Pull Requests** groupées par type d'implication / **📝 Commits** groupés par dépôt / **🎯 Issues** par type d'action / **💬 Threads de review** (postés + réponses à traiter) / **⏱️ Timeline chronologique inversée** / **⚠️ Limitations** explicites si collecte partielle.
-- **Robustesse** — Garde-fou multi-comptes (`gh auth status` : le rapport ne reflète que le compte actif, rappelé dans l'en-tête pour éviter le faux rapport vide sur un compte perso/pro EMU), garde-fou coût sur le quota API (`gh api rate_limit`), tolérance aux échecs partiels (un dépôt inaccessible n'arrête pas le flow, il est listé dans `⚠️ Limitations`), troncature à 200 caractères des extraits de commentaires, masquage automatique des secrets détectés, chaîne de fallback explicite pour les commits (feed d'événements → `gh search commits`, qui n'indexe que la branche par défaut → `git log` local).
-
-**Quand l'utiliser** — Le matin avant le daily standup, le soir avant de fermer la machine, ou n'importe quand pour répondre à « qu'est-ce que j'ai poussé hier ? ». Particulièrement utile après un context-switch entre plusieurs dépôts.
-
-**Pré-requis** — GitHub CLI installé (`brew install gh`) et authentifié (`gh auth login`), avec au minimum le scope `repo` (et `read:org` pour `--org`). En multi-comptes, vérifier le compte actif avec `gh auth status` et basculer avec `gh auth switch --user <login>`. Pour une instance GitHub Enterprise, passer `--host=<hostname>`.
-
 ### [`debug-toolkit`](./plugins/debug-toolkit)
 
 > Boîte à outils de recherche et de résolution de bugs. Premier outil : diagnostic et résolution guidés des incidents de production récurrents à partir du runbook de débug du projet courant, avec enrichissement du runbook à chaque intervention.
@@ -421,13 +401,6 @@ flegars-claude-code-marketplace/
 │   │           ├── metadata.json
 │   │           └── references/
 │   │               └── flow-template.md
-│   ├── daily-activity/
-│   │   ├── .claude-plugin/
-│   │   │   └── plugin.json
-│   │   └── skills/
-│   │       └── daily-activity/
-│   │           ├── SKILL.md
-│   │           └── metadata.json
 │   └── debug-toolkit/
 │       ├── .claude-plugin/
 │       │   └── plugin.json
