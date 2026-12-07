@@ -38,7 +38,7 @@ REVIEW="${CLAUDE_PLUGIN_ROOT}/scripts/review.py"
 | `url` / `numéro` / `branche` | PR ou MR à relire. Omis : PR ouverte de la branche courante. |
 | `--platform` | Force la plateforme. Sinon : `.claude/delivery-toolkit.json`, puis URL / remote `origin`, sinon `local`. |
 | `--base` | Branche cible du mode local (défaut : branche par défaut du remote). |
-| `--reviewers` | Force la liste des relecteurs (le principal est toujours inclus), sans tenir compte du diff ni de la configuration. |
+| `--reviewers` | Force la liste des relecteurs (le principal est toujours inclus), sans tenir compte du diff ni de la configuration. `spec` est ignoré, avec un message, si aucune US n'est rattachée. |
 | `--quick` | Relecteur principal seul (plus la vérification). Une US rattachée est alors signalée comme non analysée. |
 | `--dry-run` | N'écrit rien sur la plateforme : rapport local + payloads natifs qui auraient été envoyés. |
 | `--request-changes` | Traduit un verdict `blocking` en statut natif « changements demandés ». Sans cette option, la review n'est **jamais** bloquante. |

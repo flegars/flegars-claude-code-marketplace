@@ -2,7 +2,7 @@ import re
 from fnmatch import fnmatch
 from pathlib import PurePosixPath
 
-from .diff import FileDiff
+from .diff import FileDiff, strip_prefix
 
 AGENTS = {
     "core": "pr-reviewer",
@@ -60,7 +60,7 @@ def _added_lines(diff_text: str) -> dict[str, list[str]]:
     current = None
     for line in diff_text.splitlines():
         if line.startswith("+++ "):
-            current = line[4:].split("\t", 1)[0].removeprefix("b/")
+            current = strip_prefix(line[4:])
         elif line.startswith("+") and current is not None:
             added.setdefault(current, []).append(line[1:])
     return added
@@ -93,7 +93,9 @@ def _tests_reason(files: dict[str, FileDiff], size: int, min_lines: int) -> str 
 
 def select(files: dict[str, FileDiff], context: dict, config: dict, forced: list[str] | None = None) -> list[dict]:
     if forced is not None:
-        names = ["core", *[name for name in SPECIALISTS if name in forced]]
+        # pr-spec-reviewer n'a rien à relire sans US rattachée : le lancer ferait échouer la fusion.
+        names = ["core", *[name for name in SPECIALISTS
+                           if name in forced and (name != "spec" or context.get("linked_items"))]]
         return [{"name": name, "agent": AGENTS[name], "reason": "demandé explicitement"} for name in names]
 
     review = config["review"]

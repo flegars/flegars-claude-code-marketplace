@@ -99,6 +99,8 @@ def collect(args) -> int:
     if unknown:
         return _fail(f"Relecteur(s) inconnu(s) : {', '.join(unknown)} (attendu : {' | '.join(routing.AGENTS)}).")
     reviewers = routing.select(files, context, config, forced)
+    if forced and "spec" in forced and "spec" not in {r["name"] for r in reviewers}:
+        messages.append("Relecteur spec ignoré : aucune US ou issue rattachée à la PR.")
     context["reviewers"] = [r["name"] for r in reviewers]
 
     work_dir = _work_dir(root, context)

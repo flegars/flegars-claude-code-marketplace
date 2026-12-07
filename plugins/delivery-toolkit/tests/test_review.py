@@ -281,6 +281,16 @@ class RoutingTest(unittest.TestCase):
         self.assertEqual(list(routed(file_diff("src/AuthController.php", ["x"]), review={"reviewers": []})), ["core"])
         self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["security"])), ["core", "security"])
 
+    def test_forced_spec_needs_a_linked_item(self):
+        self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["spec"])), ["core"])
+        self.assertEqual(list(routed(file_diff("a.md", ["x"]), linked=[{"id": "#3"}], forced=["spec"])),
+                         ["core", "spec"])
+
+    def test_quoted_path_keeps_code_signals(self):
+        diff = ('diff --git "a/src/my repo.php" "b/src/my repo.php"\n--- "a/src/my repo.php"\n'
+                '+++ "b/src/my repo.php"\n@@ -0,0 +1 @@\n+shell_exec($cmd);\n')
+        self.assertIn("security", routed(diff))
+
 
 def agent_review(comments, us=None, claude_md=(), notes=()):
     return {"comments": comments, "summary": {"us": us or {"found": False}, "claude_md_loaded": list(claude_md),
@@ -355,6 +365,7 @@ class VerdictTest(unittest.TestCase):
             [{"id": "c1", "decision": "keep"}, {"id": "c2", "decision": "drop"}],
             [{"id": "c1", "decision": "downgrade", "severity": "bloquant", "reason": "r"}, {"id": "c2", "decision": "keep"}],
             [{"id": "c1", "decision": "keep"}, {"id": "c2", "decision": "keep"}, {"id": "c3", "decision": "keep"}],
+            [{"id": ["c1"], "decision": "keep"}, {"id": "c2", "decision": "keep"}],
         ]
         for verdicts in cases:
             with self.assertRaisesRegex(ReviewError, "Verdicts invalides", msg=verdicts):

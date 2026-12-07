@@ -92,7 +92,7 @@ def _check_verdicts(candidates: dict, verdicts: list) -> dict[str, dict]:
     errors, seen = [], {}
     for index, verdict in enumerate(verdicts):
         where = f"verdicts[{index}]"
-        if not isinstance(verdict, dict) or verdict.get("id") not in expected:
+        if not isinstance(verdict, dict) or not isinstance(verdict.get("id"), str) or verdict["id"] not in expected:
             errors.append(f"{where}.id doit désigner un commentaire à vérifier ({', '.join(sorted(expected)) or 'aucun'})")
             continue
         if verdict["id"] in seen:
