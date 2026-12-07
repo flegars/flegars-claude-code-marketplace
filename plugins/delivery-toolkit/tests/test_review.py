@@ -18,7 +18,9 @@ from dtk.platforms.ado import AzureDevOpsAdapter, parse_remote as ado_remote  # 
 from dtk.platforms.detect import detect  # noqa: E402
 from dtk.platforms.github import GitHubAdapter  # noqa: E402
 from dtk.platforms.gitlab import GitLabAdapter  # noqa: E402
-from dtk.review import regression  # noqa: E402
+from dtk.config import DEFAULTS  # noqa: E402
+from dtk.review import regression, routing  # noqa: E402
+from dtk.review.merge import apply_verdicts, merge, to_verify  # noqa: E402
 from dtk.review.diff import locate, parse_unified_diff  # noqa: E402
 from dtk.review.review import ReviewError, build_review, marker, parse_marker  # noqa: E402
 
@@ -229,11 +231,134 @@ class CoreIsPlatformAgnosticTest(unittest.TestCase):
                            r"|/_apis/|/api/v4", re.IGNORECASE)
 
     def test_core_has_no_platform_reference(self):
-        targets = [*(SCRIPTS / "dtk" / "review").glob("*.py"), PLUGIN_DIR / "agents" / "pr-reviewer.md",
-                   SKILL_DIR / "references" / "review-format.md", SKILL_DIR / "references" / "review-rules.md"]
+        targets = [*(SCRIPTS / "dtk" / "review").glob("*.py"), *(PLUGIN_DIR / "agents").glob("pr-*.md"),
+                   *(SKILL_DIR / "references").rglob("*.md")]
+        targets.remove(SKILL_DIR / "references" / "platforms.md")
         for path in targets:
             for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 self.assertIsNone(self.FORBIDDEN.search(line), f"{path.name}:{number} : {line.strip()}")
+
+
+def file_diff(path, added, deleted=()):
+    lines = [f"diff --git a/{path} b/{path}", f"--- a/{path}", f"+++ b/{path}",
+             f"@@ -1,{len(deleted)} +1,{len(added)} @@", *(f"-{d}" for d in deleted), *(f"+{a}" for a in added)]
+    return "\n".join(lines) + "\n"
+
+
+def routed(diff, linked=(), review=None, sensitive=(), forced=None):
+    config = {"review": {**DEFAULTS["review"], **(review or {})},
+              "insights": {**DEFAULTS["insights"], "sensitive_paths": list(sensitive)}}
+    context = {"diff": diff, "linked_items": list(linked)}
+    return {r["name"]: r for r in routing.select(parse_unified_diff(diff), context, config, forced)}
+
+
+class RoutingTest(unittest.TestCase):
+    def test_small_plain_diff_runs_core_only(self):
+        self.assertEqual(list(routed(file_diff("src/Money.php", ["return $a + $b;"]))), ["core"])
+
+    def test_spec_runs_when_items_are_linked(self):
+        selected = routed(file_diff("src/Money.php", ["x"]), linked=[{"id": "#3"}])
+        self.assertEqual(list(selected), ["core", "spec"])
+        self.assertEqual(selected["spec"]["agent"], "pr-spec-reviewer")
+
+    def test_security_on_path_code_or_configured_path(self):
+        self.assertIn("security", routed(file_diff("src/Controller/InvoiceController.php", ["x"])))
+        self.assertIn("security", routed(file_diff("src/Repo.php", ['$conn->executeQuery("SELECT 1 FROM t WHERE id=" . $id);'])))
+        self.assertIn("security", routed(file_diff("migrations/V1.php", ["x"]), sensitive=["migrations/"]))
+        self.assertNotIn("security", routed(file_diff("src/Repo.php", ["x"], deleted=["shell_exec($cmd);"])))
+        self.assertIn("security", routed(file_diff("config/packages/security.yaml", ["x"])))
+        self.assertIn("security", routed(file_diff(".env.local", ["x"])))
+        self.assertNotIn("security", routed(file_diff("docs/security.md", ["$_GET['id']"])))
+
+    def test_tests_on_size_or_weakened_test(self):
+        big = file_diff("src/Billing.php", [f"line {i}" for i in range(50)])
+        self.assertIn("tests", routed(big))
+        self.assertNotIn("tests", routed(big, review={"specialist_min_lines": 51}))
+        self.assertIn("tests", routed(file_diff("tests/BillingTest.php", ["x"], deleted=["$this->assertTrue($ok);"])))
+        self.assertNotIn("tests", routed(file_diff("docs/guide.md", [f"l{i}" for i in range(80)])))
+
+    def test_disabled_in_config_and_forced(self):
+        self.assertEqual(list(routed(file_diff("src/AuthController.php", ["x"]), review={"reviewers": []})), ["core"])
+        self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["security"])), ["core", "security"])
+
+
+def agent_review(comments, us=None, claude_md=(), notes=()):
+    return {"comments": comments, "summary": {"us": us or {"found": False}, "claude_md_loaded": list(claude_md),
+                                              "notes": list(notes)}}
+
+
+class MergeTest(unittest.TestCase):
+    def test_same_category_overlap_is_merged_keeping_most_severe(self):
+        core = comment(start=2, end=3, severity="suggestion", category="generic")
+        core["evidence"] = ["a.php:1"]
+        security = comment(start=3, severity="bloquant", category="generic")
+        security["evidence"] = ["b.php:2"]
+        merged = merge({"core": agent_review([core]), "security": agent_review([security])}, ["core", "security"], [])
+        self.assertEqual(len(merged["comments"]), 1)
+        kept = merged["comments"][0]
+        self.assertEqual((kept["severity"], kept["reviewer"]), ("bloquant", "pr-security-reviewer"))
+        self.assertEqual(kept["also_reported_by"], ["pr-reviewer"])
+        self.assertEqual(kept["evidence"], ["b.php:2", "a.php:1"])
+        self.assertEqual(merged["summary"]["reviewers"], [{"agent": "pr-reviewer", "comments": 1},
+                                                          {"agent": "pr-security-reviewer", "comments": 1}])
+
+    def test_other_category_overlap_is_flagged_for_the_verifier(self):
+        merged = merge({"core": agent_review([comment(start=2)]),
+                        "tests": agent_review([comment(start=2, category="tests")])}, ["core", "tests"], [])
+        self.assertEqual([c["overlaps"] for c in merged["comments"]], [["c2"], ["c1"]])
+
+    def test_us_comes_from_spec_or_is_marked_unanalyzed(self):
+        us = {"found": True, "id": "#3", "uncovered_criteria": ["UTF-8"]}
+        merged = merge({"core": agent_review([], us={"found": True, "id": "#9"}, claude_md=["CLAUDE.md"]),
+                        "spec": agent_review([], us=us, claude_md=["CLAUDE.md", "src/CLAUDE.md"])},
+                       ["core", "spec"], [{"id": "#3"}])
+        self.assertEqual(merged["summary"]["us"]["id"], "#3")
+        self.assertEqual(merged["summary"]["claude_md_loaded"], ["CLAUDE.md", "src/CLAUDE.md"])
+        quick = merge({"core": agent_review([])}, ["core"], [{"id": "#3", "title": "Export"}])
+        self.assertFalse(quick["summary"]["us"]["analyzed"])
+        built = build_review(apply_verdicts(quick, None), FILES, [], [], set(), 15)
+        self.assertFalse(built["summary"]["us"]["analyzed"])
+
+    def test_errors_name_the_reviewer(self):
+        with self.assertRaisesRegex(ReviewError, r"\[security\] comments\[0\]\.severity"):
+            merge({"core": agent_review([]), "security": agent_review([comment(severity="grave")])},
+                  ["core", "security"], [])
+        with self.assertRaisesRegex(ReviewError, "agent-review.tests.json manquant"):
+            merge({"core": agent_review([])}, ["core", "tests"], [])
+
+
+class VerdictTest(unittest.TestCase):
+    def setUp(self):
+        self.candidates = merge({"core": agent_review([comment(start=2, severity="bloquant"),
+                                                       comment(start=21, severity="important"),
+                                                       comment(start=22, severity="question")])}, ["core"], [])
+
+    def test_questions_are_not_verified(self):
+        self.assertEqual(to_verify(self.candidates), ["c1", "c2"])
+
+    def test_keep_downgrade_drop(self):
+        review = apply_verdicts(self.candidates, {"verdicts": [
+            {"id": "c1", "decision": "downgrade", "severity": "important", "reason": "cas géré en amont"},
+            {"id": "c2", "decision": "drop", "reason": "le fichier cité n'existe pas"}]})
+        self.assertEqual([c["severity"] for c in review["comments"]], ["important", "question"])
+        self.assertTrue(all("id" not in c for c in review["comments"]))
+        verification = review["summary"]["verification"]
+        self.assertEqual((verification["checked"], len(verification["downgraded"]), len(verification["dropped"])),
+                         (2, 1, 1))
+        built = build_review(review, FILES, [], [], set(), 15)
+        self.assertEqual(built["verdict"], "non_blocking")
+        self.assertEqual(built["comments"][0]["reviewer"], "pr-reviewer")
+
+    def test_invalid_verdicts(self):
+        cases = [
+            [{"id": "c1", "decision": "keep"}],
+            [{"id": "c1", "decision": "keep"}, {"id": "c2", "decision": "drop"}],
+            [{"id": "c1", "decision": "downgrade", "severity": "bloquant", "reason": "r"}, {"id": "c2", "decision": "keep"}],
+            [{"id": "c1", "decision": "keep"}, {"id": "c2", "decision": "keep"}, {"id": "c3", "decision": "keep"}],
+        ]
+        for verdicts in cases:
+            with self.assertRaisesRegex(ReviewError, "Verdicts invalides", msg=verdicts):
+                apply_verdicts(self.candidates, {"verdicts": verdicts})
 
 
 class DetectTest(unittest.TestCase):
@@ -289,10 +414,21 @@ class LocalEndToEndTest(unittest.TestCase):
             self.assertEqual(collected["platform"], "local")
             self.assertEqual(collected["claude_md"], ["CLAUDE.md"])
             self.assertEqual(collected["regression_risks"], 1)
-            Path(collected["agent_review_file"]).write_text(json.dumps({
+            self.assertEqual([r["name"] for r in collected["reviewers"]], ["core"])
+            Path(collected["reviewers"][0]["output_file"]).write_text(json.dumps({
                 "comments": [comment(path="src/x.php", start=4, severity="bloquant", category="rule",
-                                     rule={"file": "CLAUDE.md", "rule": "Pas de var_dump."})],
+                                     rule={"file": "CLAUDE.md", "rule": "Pas de var_dump."}),
+                             comment(path="src/x.php", start=2, severity="suggestion")],
                 "summary": {"us": {"found": False}, "claude_md_loaded": ["CLAUDE.md"], "notes": []}}))
+            merged = json.loads(subprocess.run([*review, "merge", "--work-dir", collected["work_dir"]], cwd=repo,
+                                               env=env, capture_output=True, text=True, check=True).stdout)
+            self.assertEqual(merged["to_verify"], 2)
+            Path(merged["verdicts_file"]).write_text(json.dumps({"verdicts": [
+                {"id": "c1", "decision": "drop", "reason": "nommage déjà conforme"},
+                {"id": "c2", "decision": "keep"}]}))
+            settled = json.loads(subprocess.run([*review, "apply-verdicts", "--work-dir", collected["work_dir"]],
+                                                cwd=repo, env=env, capture_output=True, text=True, check=True).stdout)
+            self.assertEqual((settled["kept"], settled["dropped"]), (1, 1))
             published = json.loads(subprocess.run([*review, "publish", "--work-dir", collected["work_dir"]], cwd=repo,
                                                   env=env, capture_output=True, text=True, check=True).stdout)
             self.assertEqual(published["mode"], "local")
@@ -301,6 +437,8 @@ class LocalEndToEndTest(unittest.TestCase):
             report = Path(published["files"]["markdown"]).read_text()
             self.assertIn("src/x.php:4", report)
             self.assertIn("(PR #42)", report)
+            self.assertIn("Relecteurs** : `pr-reviewer` (2)", report)
+            self.assertIn("Écarté `src/x.php:2`", report)
             neutral = json.loads(Path(published["files"]["json"]).read_text())
             self.assertEqual(neutral["schema"], "delivery-toolkit/review@3")
 

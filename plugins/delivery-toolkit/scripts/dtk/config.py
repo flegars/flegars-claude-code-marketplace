@@ -12,6 +12,8 @@ DEFAULTS = {
     "review": {
         "regression_window_days": 14,
         "max_inline_comments": 15,
+        "reviewers": ["security", "tests", "spec"],
+        "specialist_min_lines": 50,
     },
     "insights": {
         "sensitive_paths": [],
@@ -82,6 +84,13 @@ def _check_commit(commit: dict) -> None:
         raise ConfigError("commit.long_lived_branches doit être une liste de noms de branche.")
 
 
+def _check_reviewers(review: dict) -> None:
+    allowed = DEFAULTS["review"]["reviewers"]
+    reviewers = review.get("reviewers", allowed)
+    if not isinstance(reviewers, list) or not set(reviewers) <= set(allowed):
+        raise ConfigError(f"review.reviewers doit être une liste parmi : {', '.join(allowed)}.")
+
+
 def _read_raw(repo_root: Path) -> dict | None:
     path = repo_root / CONFIG_RELATIVE_PATH
     if not path.is_file():
@@ -107,8 +116,9 @@ def load_config(repo_root: Path) -> dict:
         return config
     _check_keys(raw, DEFAULTS, str(CONFIG_RELATIVE_PATH))
     review = _check_section(raw, "review")
-    for key in ("regression_window_days", "max_inline_comments"):
+    for key in ("regression_window_days", "max_inline_comments", "specialist_min_lines"):
         _positive_int(review, key)
+    _check_reviewers(review)
     insights = _check_section(raw, "insights")
     _positive_int(insights, "re_review_threshold_lines")
     if not isinstance(insights.get("sensitive_paths", []), list):

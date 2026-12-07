@@ -1,0 +1,113 @@
+import re
+from fnmatch import fnmatch
+from pathlib import PurePosixPath
+
+from .diff import FileDiff
+
+AGENTS = {
+    "core": "pr-reviewer",
+    "security": "pr-security-reviewer",
+    "tests": "pr-test-reviewer",
+    "spec": "pr-spec-reviewer",
+}
+SPECIALISTS = ("security", "tests", "spec")
+
+CONFIG_EXTENSIONS = {".yaml", ".yml", ".xml", ".neon", ".toml", ".ini", ".conf"}
+CODE_EXTENSIONS = {".php", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".py", ".go", ".rb", ".java",
+                   ".kt", ".cs", ".swift", ".rs", ".scala"}
+
+_TEST_PATH = re.compile(r"(^|/)(tests?|__tests__|spec|specs)/|(Test|Tests|TestCase)\.php$|\.(test|spec)\.[jt]sx?$"
+                        r"|(^|/)test_[^/]+\.py$|_test\.(py|go)$|Test\.(java|kt|cs)$")
+
+_SECURITY_PATH = re.compile(r"controller|security|voter|auth|firewall|login|password|token|permission|acl|upload"
+                            r"|download|webhook|crypt", re.IGNORECASE)
+
+# Signaux recherchés dans les seules lignes ajoutées : une ligne supprimée n'expose plus rien.
+_SECURITY_CODE = re.compile(
+    r"->(query|executeQuery|executeStatement|createNativeQuery|prepare)\s*\("
+    r"|\b(SELECT|INSERT\s+INTO|UPDATE|DELETE\s+FROM)\b.*\b(FROM|SET|WHERE|VALUES)\b"
+    r"|\$_(GET|POST|REQUEST|COOKIE|FILES|SERVER)\b|\$request->(get|query|request|files)\b"
+    r"|\b(shell_exec|exec|system|passthru|proc_open|popen|eval|unserialize)\s*\("
+    r"|dangerouslySetInnerHTML|\.innerHTML\s*=|v-html"
+    r"|\b(file_get_contents|fopen|move_uploaded_file|readfile)\s*\("
+    r"|HttpClient|->request\s*\(\s*['\"](GET|POST|PUT|PATCH|DELETE)|\bfetch\s*\(|\baxios\b"
+    r"|#\[IsGranted|isGranted\s*\(|denyAccessUnlessGranted|@Security|#\[Security"
+    r"|(password|secret|api[_-]?key|private[_-]?key|token)\s*[=:]",
+    re.IGNORECASE)
+
+
+def is_test(path: str) -> bool:
+    return bool(_TEST_PATH.search(path))
+
+
+def is_code(path: str) -> bool:
+    return PurePosixPath(path).suffix in CODE_EXTENSIONS
+
+
+def _is_sensitive_file(path: str) -> bool:
+    name = PurePosixPath(path).name
+    if name.startswith(".env"):
+        return True
+    return (is_code(path) or PurePosixPath(path).suffix in CONFIG_EXTENSIONS) and bool(_SECURITY_PATH.search(path))
+
+
+def changed_lines(files: dict[str, FileDiff]) -> int:
+    return sum(1 for diff in files.values() for hunk in diff.hunks for line in hunk if line.kind != "context")
+
+
+def _added_lines(diff_text: str) -> dict[str, list[str]]:
+    added: dict[str, list[str]] = {}
+    current = None
+    for line in diff_text.splitlines():
+        if line.startswith("+++ "):
+            current = line[4:].split("\t", 1)[0].removeprefix("b/")
+        elif line.startswith("+") and current is not None:
+            added.setdefault(current, []).append(line[1:])
+    return added
+
+
+def _security_reason(files: dict[str, FileDiff], diff_text: str, sensitive_paths: list[str]) -> str | None:
+    for path in sorted(files):
+        if any(path.startswith(p) or fnmatch(path, p) for p in sensitive_paths):
+            return f"chemin sensible configuré : {path}"
+        if _is_sensitive_file(path):
+            return f"fichier sensible : {path}"
+    added = _added_lines(diff_text)
+    for path in sorted(p for p in files if is_code(p)):
+        for line in added.get(path, []):
+            if _SECURITY_CODE.search(line):
+                return f"code sensible ajouté dans {path}"
+    return None
+
+
+def _tests_reason(files: dict[str, FileDiff], size: int, min_lines: int) -> str | None:
+    weakened = sorted(p for p, d in files.items()
+                      if is_test(p) and any(line.kind == "deleted" for line in d.left.values()))
+    if weakened:
+        return f"test supprimé ou modifié : {weakened[0]}"
+    production = sorted(p for p in files if is_code(p) and not is_test(p))
+    if production and size >= min_lines:
+        return f"{len(production)} fichier(s) de production, {size} lignes modifiées"
+    return None
+
+
+def select(files: dict[str, FileDiff], context: dict, config: dict, forced: list[str] | None = None) -> list[dict]:
+    if forced is not None:
+        names = ["core", *[name for name in SPECIALISTS if name in forced]]
+        return [{"name": name, "agent": AGENTS[name], "reason": "demandé explicitement"} for name in names]
+
+    review = config["review"]
+    enabled = set(review["reviewers"])
+    size = changed_lines(files)
+    reasons = {"core": "toujours lancé"}
+    if "spec" in enabled and context.get("linked_items"):
+        reasons["spec"] = f"{len(context['linked_items'])} US / issue(s) rattachée(s)"
+    if "security" in enabled:
+        reason = _security_reason(files, context["diff"], config["insights"]["sensitive_paths"])
+        if reason:
+            reasons["security"] = reason
+    if "tests" in enabled:
+        reason = _tests_reason(files, size, review["specialist_min_lines"])
+        if reason:
+            reasons["tests"] = reason
+    return [{"name": name, "agent": AGENTS[name], "reason": reasons[name]} for name in AGENTS if name in reasons]

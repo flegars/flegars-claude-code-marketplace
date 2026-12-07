@@ -46,6 +46,8 @@ def _us_section(us: dict) -> list[str]:
     if not us["found"]:
         return ["- **US** : aucune US ou work item rattaché directement à la PR."]
     label = " — ".join(filter(None, [us.get("id"), us.get("title")]))
+    if not us.get("analyzed", True):
+        return [f"- **US** : {label} — non analysée (relecteur de conformité non lancé)."]
     lines = [f"- **US** : {label}"]
     if us["uncovered_criteria"]:
         lines.append("  - Critères non couverts par le diff :")
@@ -56,6 +58,33 @@ def _us_section(us: dict) -> list[str]:
         lines.append("  - Modifications hors du périmètre de l'US :")
         lines += [f"    - {item}" for item in us["out_of_scope"]]
     return lines
+
+
+def _reviewers_line(summary: dict) -> list[str]:
+    if not summary.get("reviewers"):
+        return []
+    line = "- **Relecteurs** : " + ", ".join(f"`{r['agent']}` ({r['comments']})" for r in summary["reviewers"])
+    verification = summary.get("verification")
+    if verification and verification["checked"]:
+        line += (f" · vérification : {verification['checked']} contrôlé(s), {len(verification['downgraded'])} "
+                 f"abaissé(s), {len(verification['dropped'])} écarté(s)")
+    return [line]
+
+
+def _verification_section(summary: dict) -> list[str]:
+    verification = summary.get("verification")
+    if not verification or not (verification["dropped"] or verification["downgraded"]):
+        return []
+    lines = ["## Vérification", ""]
+    for item in verification["downgraded"]:
+        comment = item["comment"]
+        lines.append(f"- Abaissé `{location(comment)}` — {SEVERITY_LABELS[comment['severity']]} → "
+                     f"{SEVERITY_LABELS[item['to']]} ({comment.get('reviewer', '?')}) — {item['reason']}")
+    for item in verification["dropped"]:
+        comment = item["comment"]
+        lines.append(f"- Écarté `{location(comment)}` — {SEVERITY_LABELS[comment['severity']]} "
+                     f"({comment.get('reviewer', '?')}) — {comment['body']['problem']} — motif : {item['reason']}")
+    return lines + [""]
 
 
 def summary_body(review: dict) -> str:
@@ -70,6 +99,7 @@ def summary_body(review: dict) -> str:
     claude_md = summary["claude_md_loaded"]
     lines.append("- **CLAUDE.md chargés** : " + (", ".join(f"`{p}`" for p in claude_md) if claude_md
                                                   else "aucun CLAUDE.md dans le repo — vérifications génériques uniquement."))
+    lines += _reviewers_line(summary)
     if summary.get("already_posted"):
         lines.append(f"- **Déjà signalés lors d'une review précédente** : {summary['already_posted']} (non repostés).")
     risks = summary["regression_risks"]
@@ -104,7 +134,8 @@ def local_report(review: dict, context: dict) -> str:
               f"- Commit relu : `{context.get('head_sha', '')[:12]}`"]
     if context.get("url"):
         header.append(f"- PR : {context['url']}")
-    lines = header + ["", summary_body(review), "", "## Commentaires inline", ""]
+    lines = header + ["", summary_body(review), "", *_verification_section(review["summary"]),
+                      "## Commentaires inline", ""]
     if not review["comments"]:
         lines.append("_Aucun._")
     for comment in review["comments"]:
