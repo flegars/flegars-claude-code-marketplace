@@ -5,7 +5,8 @@ from .diff import FileDiff, locate
 
 SCHEMA = "delivery-toolkit/review@3"
 SEVERITIES = ("bloquant", "important", "suggestion", "question")
-CATEGORIES = ("rule", "duplication", "reuse", "interface", "regression", "us_coverage", "us_scope", "generic")
+CATEGORIES = ("rule", "duplication", "reuse", "interface", "security", "tests", "regression", "us_coverage",
+              "us_scope", "generic")
 SIDES = ("RIGHT", "LEFT")
 
 
@@ -61,15 +62,18 @@ def _normalize(comment: dict) -> dict:
         "rule_ref": comment.get("rule_ref"),
         "evidence": list(comment.get("evidence") or []),
     }
+    if comment.get("reviewer"):
+        normalized["reviewer"] = comment["reviewer"]
     normalized["fingerprint"] = fingerprint(normalized)
     return normalized
 
 
 def _summary_defaults(raw_summary: dict) -> dict:
     us = raw_summary.get("us") or {}
-    return {
+    summary = {
         "us": {
             "found": bool(us.get("found")),
+            "analyzed": us.get("analyzed", True) is not False,
             "id": us.get("id"),
             "title": us.get("title"),
             "source": us.get("source"),
@@ -79,6 +83,10 @@ def _summary_defaults(raw_summary: dict) -> dict:
         "claude_md_loaded": list(raw_summary.get("claude_md_loaded") or []),
         "notes": list(raw_summary.get("notes") or []),
     }
+    for key in ("reviewers", "verification"):
+        if raw_summary.get(key):
+            summary[key] = raw_summary[key]
+    return summary
 
 
 def build_review(raw: dict, files: dict[str, FileDiff], extra_comments: list[dict], regression_risks: list[dict],

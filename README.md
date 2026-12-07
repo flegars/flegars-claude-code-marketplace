@@ -83,7 +83,7 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 
 - **Committer** — `/create-commit` : une branche de travail nommée selon la convention du projet si on est sur `main` / `develop`, puis un ou plusieurs commits découpés selon la taille et la cohérence du diff.
 - **Ouvrir** — `/create-pull-request` : la PR de la branche courante, avec un titre et une description aux conventions du repo, qui rappellent les issues évoquées pendant le développement.
-- **Relire** — `/review-pull-request` : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
+- **Relire** — `/review-pull-request` : une équipe de relecteurs choisis selon le diff, chaque commentaire vérifié avant publication, puis des problèmes concrets en inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
 - **Faire le point** — `/pull-request-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
 - **Suivre la mise en production** — `/deployment-status` : dans quels environnements le changement est arrivé, et comment ils se portent depuis.
 
@@ -102,12 +102,25 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 - **Issues rappelées** — toute issue, US, work item ou ticket mentionné dans les commits, le nom de branche ou la conversation est cité dans la description : `#12`, `owner/repo#12`, `GH-12`, URL d'issue, `AB#42`, `US5525`, clés `FS-4567` / Jira. Titre et état vérifiés sur la plateforme ; une PR citée par erreur comme issue est reconnue. Mot-clé de clôture (`Closes #12`) seulement si la PR résout l'issue et cible la branche par défaut ; work items Azure DevOps liés nativement.
 - **Sûr** — refuse une PR déjà ouverte pour la branche, pousse la branche si elle est absente ou en retard sur `origin` mais **jamais en force**, refuse de créer si de nouveaux commits sont apparus depuis la rédaction, montre un aperçu avant de créer (`--yes` pour s'en passer), draft par défaut, `--dry-run` pour voir la commande native sans rien envoyer.
 
-#### Review de code — `/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]`
+#### Review de code — `/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec] [--quick] [--dry-run] [--request-changes]`
 
-- **Flow en 3 phases** :
-  1. **Collecte** — détection de la plateforme, vérification de la CLI, récupération de la PR, diff calculé localement, `CLAUDE.md` à appliquer, linters configurés, risques de régression
-  2. **Analyse** — l'agent `pr-reviewer` (cœur neutre) produit les commentaires au format interne
-  3. **Publication** — filtrage des lignes hors diff, plafond priorisé par sévérité, idempotence, puis publication directe (ou rapport local, ou `--dry-run`)
+- **Flow en 5 phases** :
+  1. **Collecte** — détection de la plateforme, vérification de la CLI, récupération de la PR, diff calculé localement, `CLAUDE.md` à appliquer, linters configurés, risques de régression, **choix des relecteurs** selon le diff (par script, motif affiché)
+  2. **Relecture en parallèle** — chaque relecteur retenu produit ses commentaires au format interne neutre
+  3. **Fusion** — doublons de même catégorie fusionnés (sévérité la plus haute, preuves réunies), recouvrements entre catégories signalés au vérificateur
+  4. **Vérification** — `pr-finding-verifier` (opus) cherche à réfuter chaque commentaire en relisant le code : gardé, abaissé ou écarté, avec un motif
+  5. **Publication** — filtrage des lignes hors diff, plafond priorisé par sévérité, idempotence, puis publication directe (ou rapport local, ou `--dry-run`)
+- **Relecteurs**
+
+  | Agent | Axes | Lancé |
+  |---|---|---|
+  | `pr-reviewer` | règles `CLAUDE.md`, duplication, réutilisation, interfaces, bugs | toujours |
+  | `pr-security-reviewer` | contrôle d'accès, injection, validation, secrets, données sensibles — chaque faille décrite de la source au point d'arrivée, protection existante cherchée d'abord | fichier ou code sensible dans le diff, ou chemin de `insights.sensitive_paths` |
+  | `pr-test-reviewer` | comportements sans test, tests supprimés / ignorés / affaiblis, tests qui ne prouvent rien — tests proposés dans les conventions du repo | test touché, ou ≥ `review.specialist_min_lines` lignes de production modifiées |
+  | `pr-spec-reviewer` | critères d'acceptation non couverts, modifications hors périmètre | US / issue rattachée |
+
+  `--quick` ne lance que le relecteur principal ; `--reviewers` force la liste ; `review.reviewers` désactive un spécialiste par repo.
+- **Vérification indépendante** — preuves citées relues, cas déjà géré cherché, sévérité recalibrée, doublons arbitrés. Les commentaires abaissés ou écartés n'atteignent jamais la PR ; ils sont listés avec leur motif dans le rapport local et en `--dry-run`.
 - **Règles du repo d'abord** — les `CLAUDE.md` du repo relu (racine et dossiers parents des fichiers modifiés) priment ; chaque commentaire qui en découle cite la règle.
 - **US rattachées** — critères d'acceptation non couverts et modifications hors périmètre, pour les US / issues rattachées directement à la PR (absence signalée, jamais bloquante).
 - **Risque de régression** — si une ligne remplacée a été modifiée par un correctif (`fix`, `hotfix`) dans les 14 derniers jours, une `question` cite le commit et la PR d'origine. Jamais d'affirmation.
@@ -329,20 +342,24 @@ flegars-claude-code-marketplace/
 │   │   │   └── plugin.json
 │   │   ├── CHANGELOG.md                # historique + migrations (v1 → v2, pr-reviewer → delivery-toolkit)
 │   │   ├── agents/
-│   │   │   └── pr-reviewer.md          # cœur de review, sans référence de plateforme
+│   │   │   ├── pr-reviewer.md          # relecteur principal, sans référence de plateforme
+│   │   │   ├── pr-security-reviewer.md # relecteur sécurité
+│   │   │   ├── pr-test-reviewer.md     # relecteur tests
+│   │   │   ├── pr-spec-reviewer.md     # relecteur conformité à l'US
+│   │   │   └── pr-finding-verifier.md  # vérificateur des commentaires (opus)
 │   │   ├── references/
 │   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 5 skills
 │   │   ├── scripts/                    # premier plugin à mutualiser des scripts entre skills
 │   │   │   ├── commit.py               # /create-commit : collect / apply
 │   │   │   ├── pull_request.py         # /create-pull-request : collect / create
-│   │   │   ├── review.py               # /review-pull-request : collect / publish
+│   │   │   ├── review.py               # /review-pull-request : collect / merge / apply-verdicts / publish
 │   │   │   ├── insights.py             # /pull-request-insights : collect
 │   │   │   ├── deploy.py               # /deployment-status : collect
 │   │   │   └── dtk/
 │   │   │       ├── commit/             # périmètre du diff, validation et application du plan de commits
 │   │   │       ├── platforms/          # détection, adaptateurs github / ado / gitlab / local, lecteur GitHub
 │   │   │       ├── pull_request/       # issues mentionnées, conventions du repo, état du push
-│   │   │       ├── review/             # diff, sélection, régression, rendu
+│   │   │       ├── review/             # diff, choix des relecteurs, fusion et verdicts, sélection, régression, rendu
 │   │   │       ├── insights/           # métadonnées, verdict de nouvelle review
 │   │   │       └── deploy/             # statut par environnement
 │   │   ├── skills/
@@ -360,8 +377,10 @@ flegars-claude-code-marketplace/
 │   │   │   │   ├── SKILL.md
 │   │   │   │   ├── metadata.json
 │   │   │   │   └── references/
-│   │   │   │       ├── review-format.md    # format interne neutre
-│   │   │   │       ├── review-rules.md     # règles de review
+│   │   │   │       ├── review-format.md    # format interne neutre et chaîne de fichiers entre agents
+│   │   │   │       ├── review-rules.md     # socle commun à tous les relecteurs
+│   │   │   │       ├── axes/               # core.md, security.md, tests.md, spec.md : axes de chaque relecteur
+│   │   │   │       ├── verification.md     # règles du vérificateur
 │   │   │   │       └── platforms.md        # contrat et matrice des adaptateurs
 │   │   │   ├── pull-request-insights/
 │   │   │   │   ├── SKILL.md

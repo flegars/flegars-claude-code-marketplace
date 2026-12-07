@@ -25,7 +25,7 @@ class FileDiff:
         return self.new_path or self.old_path or ""
 
 
-def _strip_prefix(raw: str) -> str | None:
+def strip_prefix(raw: str) -> str | None:
     raw = raw.split("\t", 1)[0].strip()
     if raw.startswith('"') and raw.endswith('"'):
         raw = raw[1:-1]
@@ -62,9 +62,9 @@ def parse_unified_diff(text: str) -> dict[str, FileDiff]:
                 current.hunks.append([])
             elif not current.hunks:
                 if line.startswith("--- "):
-                    current.old_path = _strip_prefix(line[4:])
+                    current.old_path = strip_prefix(line[4:])
                 elif line.startswith("+++ "):
-                    current.new_path = _strip_prefix(line[4:])
+                    current.new_path = strip_prefix(line[4:])
                 elif line.startswith("rename from "):
                     current.old_path = line[len("rename from "):]
                 elif line.startswith("rename to "):

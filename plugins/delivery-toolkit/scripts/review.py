@@ -13,12 +13,19 @@ from dtk import git as gitcore  # noqa: E402
 from dtk.config import ConfigError, load_config  # noqa: E402
 from dtk.platforms import ADAPTERS, EXPERIMENTAL, AdapterError, PlatformUnavailable  # noqa: E402
 from dtk.platforms.detect import detect  # noqa: E402
-from dtk.review import regression, repo_context  # noqa: E402
+from dtk.review import regression, repo_context, routing  # noqa: E402
 from dtk.review.diff import parse_unified_diff  # noqa: E402
+from dtk.review.merge import apply_verdicts, merge, to_verify  # noqa: E402
 from dtk.review.render import local_report  # noqa: E402
 from dtk.review.review import ReviewError, build_review  # noqa: E402
 
 AGENT_REVIEW = "agent-review.json"
+CANDIDATES = "candidates.json"
+VERDICTS = "verdicts.json"
+
+
+def _reviewer_file(work_dir: Path, name: str) -> Path:
+    return work_dir / f"agent-review.{name}.json"
 
 
 def _emit(payload: dict) -> None:
@@ -87,10 +94,21 @@ def collect(args) -> int:
     risks = regression.scan(files, context["base_sha"], root, config["review"]["regression_window_days"])
     context["regression_risks"] = risks
     context["config"] = config
+    forced = ["core"] if args.quick else args.reviewers.split(",") if args.reviewers else None
+    unknown = sorted(set(forced or []) - set(routing.AGENTS))
+    if unknown:
+        return _fail(f"Relecteur(s) inconnu(s) : {', '.join(unknown)} (attendu : {' | '.join(routing.AGENTS)}).")
+    reviewers = routing.select(files, context, config, forced)
+    if forced and "spec" in forced and "spec" not in {r["name"] for r in reviewers}:
+        messages.append("Relecteur spec ignoré : aucune US ou issue rattachée à la PR.")
+    context["reviewers"] = [r["name"] for r in reviewers]
 
     work_dir = _work_dir(root, context)
     (work_dir / "context.json").write_text(json.dumps(context, ensure_ascii=False, indent=2), encoding="utf-8")
-    (work_dir / AGENT_REVIEW).unlink(missing_ok=True)
+    for stale in [AGENT_REVIEW, CANDIDATES, VERDICTS, *(f.name for f in work_dir.glob("agent-review.*.json"))]:
+        (work_dir / stale).unlink(missing_ok=True)
+    for reviewer in reviewers:
+        reviewer["output_file"] = str(_reviewer_file(work_dir, reviewer["name"]))
     _emit({
         "ok": True,
         "platform": context["platform"],
@@ -99,6 +117,8 @@ def collect(args) -> int:
         "work_dir": str(work_dir),
         "context_file": str(work_dir / "context.json"),
         "agent_review_file": str(work_dir / AGENT_REVIEW),
+        "reviewers": reviewers,
+        "changed_lines": routing.changed_lines(files),
         "pr": {k: context.get(k) for k in ("url", "number", "title", "source_branch", "target_branch", "head_sha")},
         "changed_files": len(files),
         "claude_md": context["claude_md"],
@@ -106,6 +126,53 @@ def collect(args) -> int:
         "linked_items": [item["id"] for item in context["linked_items"]],
         "regression_risks": len(risks),
     })
+    return 0
+
+
+def _read_json(path: Path) -> dict | None:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+
+
+def merge_reviews(args) -> int:
+    work_dir = Path(args.work_dir)
+    context = _read_json(work_dir / "context.json")
+    if context is None:
+        return _fail(f"Fichier manquant ou invalide : {work_dir / 'context.json'}")
+    ran = context.get("reviewers") or ["core"]
+    reviews = {name: _read_json(_reviewer_file(work_dir, name)) for name in ran}
+    try:
+        candidates = merge(reviews, ran, context.get("linked_items") or [])
+    except ReviewError as error:
+        return _fail(str(error))
+    (work_dir / CANDIDATES).write_text(json.dumps(candidates, ensure_ascii=False, indent=2), encoding="utf-8")
+    (work_dir / VERDICTS).unlink(missing_ok=True)
+    pending = to_verify(candidates)
+    _emit({"ok": True, "candidates": len(candidates["comments"]), "to_verify": len(pending),
+           "reviewers": candidates["summary"]["reviewers"], "candidates_file": str(work_dir / CANDIDATES),
+           "verdicts_file": str(work_dir / VERDICTS), "context_file": str(work_dir / "context.json")})
+    return 0
+
+
+def settle(args) -> int:
+    work_dir = Path(args.work_dir)
+    candidates = _read_json(work_dir / CANDIDATES)
+    if candidates is None:
+        return _fail(f"Fichier manquant ou invalide : {work_dir / CANDIDATES} — lancer `merge` d'abord.")
+    verdicts_file = work_dir / VERDICTS
+    verdicts = _read_json(verdicts_file)
+    if verdicts is None and verdicts_file.exists():
+        return _fail(f"Verdicts invalides :\n- {VERDICTS} n'est pas un JSON valide")
+    try:
+        review = apply_verdicts(candidates, verdicts)
+    except ReviewError as error:
+        return _fail(str(error))
+    (work_dir / AGENT_REVIEW).write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8")
+    verification = review["summary"]["verification"]
+    _emit({"ok": True, "kept": verification["kept"], "downgraded": len(verification["downgraded"]),
+           "dropped": len(verification["dropped"]), "agent_review_file": str(work_dir / AGENT_REVIEW)})
     return 0
 
 
@@ -179,13 +246,18 @@ def main(argv: list[str] | None = None) -> int:
     collect_parser.add_argument("--platform", choices=sorted(ADAPTERS))
     collect_parser.add_argument("--ref", help="URL, numéro de PR/MR ou branche")
     collect_parser.add_argument("--base", help="branche cible (mode local)")
+    collect_parser.add_argument("--reviewers", help=f"relecteurs à lancer, séparés par des virgules ({', '.join(routing.AGENTS)})")
+    collect_parser.add_argument("--quick", action="store_true", help="relecteur principal uniquement")
+    sub.add_parser("merge").add_argument("--work-dir", required=True)
+    sub.add_parser("apply-verdicts").add_argument("--work-dir", required=True)
     publish_parser = sub.add_parser("publish")
     publish_parser.add_argument("--work-dir", required=True)
     publish_parser.add_argument("--request-changes", action="store_true")
     publish_parser.add_argument("--dry-run", action="store_true")
     publish_parser.add_argument("--max", type=int)
     args = parser.parse_args(argv)
-    return collect(args) if args.command == "collect" else publish(args)
+    commands = {"collect": collect, "merge": merge_reviews, "apply-verdicts": settle, "publish": publish}
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":
