@@ -1,6 +1,6 @@
 ---
 name: pr-reviewer
-description: "Cœur de review de code du plugin delivery-toolkit. À partir d'un contexte de PR neutre (diff, métadonnées, US rattachées, CLAUDE.md du repo, risques de régression), relève des problèmes concrets et ancrés sur des lignes du diff, et écrit une review au format interne neutre (agent-review.json). Ne note pas la PR, ne poste rien. Invoqué par le skill /review-pr ; peut être appelé directement avec le chemin d'un context.json."
+description: "Cœur de review de code du plugin delivery-toolkit. À partir d'un contexte de PR neutre (diff, métadonnées, US rattachées, CLAUDE.md du repo, risques de régression), relève des problèmes concrets et ancrés sur des lignes du diff, et écrit une review au format interne neutre (agent-review.json). Ne note pas la PR, ne poste rien. Invoqué par le skill /review-pull-request ; peut être appelé directement avec le chemin d'un context.json."
 tools:
   - Read
   - Write
@@ -42,7 +42,7 @@ Champs utiles de `context.json` :
 ## Processus
 
 1. **Lire les références du plugin, dans cet ordre** :
-   `<plugin>/skills/review-pr/references/review-rules.md` puis `<plugin>/skills/review-pr/references/review-format.md`.
+   `<plugin>/skills/review-pull-request/references/review-rules.md` puis `<plugin>/skills/review-pull-request/references/review-format.md`.
    Elles sont normatives.
 2. **Lire `context.json`.** Si le fichier manque ou si `diff` est vide, t'arrêter et le dire.
 3. **Charger les règles du repo** : `git show <head_sha>:<chemin>` pour chaque entrée de `claude_md`.

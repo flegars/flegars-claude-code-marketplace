@@ -1,6 +1,6 @@
 ---
-name: pr-insights
-description: "Fiche d'état d'une Pull Request GitHub, en lecture seule : identité et état de merge, labels / milestone / assignees / reviewers demandés, conventions (branche, titre et commits Conventional Commits), US liées, taille, tags qui contiennent déjà le merge, checks CI (échecs, en cours, checks requis manquants), dernier état de review par reviewer, threads non résolus, protection de la branche cible — puis un verdict argumenté « faut-il redemander une review ? » (non nécessaire / optionnelle / recommandée / requise) calculé sur le delta réel depuis chaque approbation, rebase et merge de la base exclus. Déclencher quand l'utilisateur dit : /pr-insights, 'où en est ma PR', 'état de la PR', 'métadonnées de la PR', 'faut-il redemander une review', 'dois-je re-demander une review', 'mon approbation est-elle encore valable', 'la PR est-elle prête à merger', ou fournit une URL de PR GitHub en demandant son état."
+name: pull-request-insights
+description: "Fiche d'état d'une Pull Request GitHub, en lecture seule : identité et état de merge, labels / milestone / assignees / reviewers demandés, conventions (branche, titre et commits Conventional Commits), US liées, taille, tags qui contiennent déjà le merge, checks CI (échecs, en cours, checks requis manquants), dernier état de review par reviewer, threads non résolus, protection de la branche cible — puis un verdict argumenté « faut-il redemander une review ? » (non nécessaire / optionnelle / recommandée / requise) calculé sur le delta réel depuis chaque approbation, rebase et merge de la base exclus. Déclencher quand l'utilisateur dit : /pull-request-insights, 'où en est ma PR', 'état de la PR', 'métadonnées de la PR', 'faut-il redemander une review', 'dois-je re-demander une review', 'mon approbation est-elle encore valable', 'la PR est-elle prête à merger', ou fournit une URL de PR GitHub en demandant son état."
 user_invocable: true
 argument-hint: "[url|numéro]"
 ---
@@ -17,7 +17,7 @@ INSIGHTS="${CLAUDE_PLUGIN_ROOT}/scripts/insights.py"
 ## Arguments
 
 ```
-/pr-insights [url|numéro]
+/pull-request-insights [url|numéro]
 ```
 
 Omis : PR ouverte de la branche courante. Configuration (section `insights`) :
@@ -37,7 +37,7 @@ python3 "$INSIGHTS" collect [--ref <url|numéro>]
 
 ## Phase 2 — Restitution
 
-Lire `${CLAUDE_PLUGIN_ROOT}/skills/pr-insights/references/re-review-rules.md` pour interpréter `re_review`, puis
+Lire `${CLAUDE_PLUGIN_ROOT}/skills/pull-request-insights/references/re-review-rules.md` pour interpréter `re_review`, puis
 restituer en français, dans cet ordre, sans recopier le JSON :
 
 1. **En-tête** — `#numéro titre` (lien), auteur, `base ← head`, état (draft, ouverte, mergée), âge et jours

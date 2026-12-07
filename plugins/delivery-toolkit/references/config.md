@@ -41,16 +41,16 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
 |---|---|---|
 | `platform` | déduite du remote | `github` \| `ado` \| `gitlab` \| `local`. Prioritaire sur la déduction depuis le remote ; `--platform` reste prioritaire sur elle. |
 | `host` | déduit du remote | Domaine d'une instance auto-hébergée (GitHub Enterprise, GitLab self-managed). Nécessaire dès que le domaine n'est ni `github.com` ni `gitlab.com`. |
-| `base` | branche par défaut du remote | Branche cible de `/create-pull-request` et du mode local de `/review-pr` (équivalent de `--base`). |
+| `base` | branche par défaut du remote | Branche cible de `/create-pull-request` et du mode local de `/review-pull-request` (équivalent de `--base`). |
 
-## `review` — `/review-pr`
+## `review` — `/review-pull-request`
 
 | Clé | Défaut | Rôle |
 |---|---|---|
 | `regression_window_days` | `14` | Fenêtre de détection des correctifs récents. `0` désactive la détection. |
 | `max_inline_comments` | `15` | Plafond de commentaires inline par exécution ; le surplus va dans la synthèse. |
 
-## `insights` — `/pr-insights`
+## `insights` — `/pull-request-insights`
 
 | Clé | Défaut | Rôle |
 |---|---|---|
@@ -96,5 +96,5 @@ Une clé inconnue ou une valeur invalide arrête la commande avec un message exp
 5. Domaine inconnu ou pas de remote : mode `local`, avec l'explication de la configuration à ajouter.
 
 `/create-pull-request` crée la PR sur GitHub, Azure DevOps (expérimental) et GitLab (expérimental) ; en local, il
-écrit seulement le titre et la description. `/pr-insights` et `/deployment-status` ne couvrent que GitHub pour l'instant : sur une autre plateforme, ils
+écrit seulement le titre et la description. `/pull-request-insights` et `/deployment-status` ne couvrent que GitHub pour l'instant : sur une autre plateforme, ils
 s'arrêtent avec un message explicite.

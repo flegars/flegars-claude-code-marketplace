@@ -173,7 +173,7 @@ def publish(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="review", description="delivery-toolkit /review-pr : collecte et publication")
+    parser = argparse.ArgumentParser(prog="review", description="delivery-toolkit /review-pull-request : collecte et publication")
     sub = parser.add_subparsers(dest="command", required=True)
     collect_parser = sub.add_parser("collect")
     collect_parser.add_argument("--platform", choices=sorted(ADAPTERS))

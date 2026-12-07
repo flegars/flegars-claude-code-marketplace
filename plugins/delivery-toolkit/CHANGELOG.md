@@ -4,6 +4,18 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement
 
 Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
 
+## [4.0.0] — 2026-12-07
+
+### ⚠️ Changements cassants
+
+- **Skills renommés** : `/review-pr` → `/review-pull-request` et `/pr-insights` → `/pull-request-insights`.
+  Comportement, arguments et configuration inchangés.
+
+| Avant | Après |
+|---|---|
+| `/review-pr …` | `/review-pull-request …` |
+| `/pr-insights …` | `/pull-request-insights …` |
+
 ## [3.1.0] — 2026-12-04
 
 ### Ajouté

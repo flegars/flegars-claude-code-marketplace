@@ -83,8 +83,8 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 
 - **Committer** — `/create-commit` : une branche de travail nommée selon la convention du projet si on est sur `main` / `develop`, puis un ou plusieurs commits découpés selon la taille et la cohérence du diff.
 - **Ouvrir** — `/create-pull-request` : la PR de la branche courante, avec un titre et une description aux conventions du repo, qui rappellent les issues évoquées pendant le développement.
-- **Relire** — `/review-pr` : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
-- **Faire le point** — `/pr-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
+- **Relire** — `/review-pull-request` : des problèmes concrets en commentaires inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
+- **Faire le point** — `/pull-request-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
 - **Suivre la mise en production** — `/deployment-status` : dans quels environnements le changement est arrivé, et comment ils se portent depuis.
 
 **Ce que ça apporte :**
@@ -102,7 +102,7 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
 - **Issues rappelées** — toute issue, US, work item ou ticket mentionné dans les commits, le nom de branche ou la conversation est cité dans la description : `#12`, `owner/repo#12`, `GH-12`, URL d'issue, `AB#42`, `US5525`, clés `FS-4567` / Jira. Titre et état vérifiés sur la plateforme ; une PR citée par erreur comme issue est reconnue. Mot-clé de clôture (`Closes #12`) seulement si la PR résout l'issue et cible la branche par défaut ; work items Azure DevOps liés nativement.
 - **Sûr** — refuse une PR déjà ouverte pour la branche, pousse la branche si elle est absente ou en retard sur `origin` mais **jamais en force**, refuse de créer si de nouveaux commits sont apparus depuis la rédaction, montre un aperçu avant de créer (`--yes` pour s'en passer), draft par défaut, `--dry-run` pour voir la commande native sans rien envoyer.
 
-#### Review de code — `/review-pr [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]`
+#### Review de code — `/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]`
 
 - **Flow en 3 phases** :
   1. **Collecte** — détection de la plateforme, vérification de la CLI, récupération de la PR, diff calculé localement, `CLAUDE.md` à appliquer, linters configurés, risques de régression
@@ -129,7 +129,7 @@ Le plugin ne manipule aucun token. CLI absente ou non authentifiée : la command
 
 **Prérequis** — `git` et Python 3.10+ (bibliothèque standard uniquement).
 
-#### Fiche d'état d'une PR — `/pr-insights [url|numéro]`
+#### Fiche d'état d'une PR — `/pull-request-insights [url|numéro]`
 
 GitHub, lecture seule.
 
@@ -168,11 +168,11 @@ GitHub, lecture seule.
 }
 ```
 
-Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `origin` ; domaine inconnu → mode local (`/review-pr`, `/create-pull-request` qui écrit alors le titre et la description dans des fichiers) ou arrêt explicite (`/pr-insights`, `/deployment-status`, GitHub uniquement pour l'instant). Détail : [`config.md`](./plugins/delivery-toolkit/references/config.md) et [`platforms.md`](./plugins/delivery-toolkit/skills/review-pr/references/platforms.md).
+Détection de la plateforme : `--platform`, puis ce fichier, puis le remote `origin` ; domaine inconnu → mode local (`/review-pull-request`, `/create-pull-request` qui écrit alors le titre et la description dans des fichiers) ou arrêt explicite (`/pull-request-insights`, `/deployment-status`, GitHub uniquement pour l'instant). Détail : [`config.md`](./plugins/delivery-toolkit/references/config.md) et [`platforms.md`](./plugins/delivery-toolkit/skills/review-pull-request/references/platforms.md).
 
 **Tests** — `python3 -m unittest discover -s plugins/delivery-toolkit/tests`.
 
-**Quand l'utiliser** — `/create-commit` à la fin d'un développement (ou d'une étape), pour obtenir une branche correctement nommée et un historique lisible commit par commit sans le composer à la main. `/create-pull-request` quand la branche est prête à être proposée, pour ne plus rédiger la PR à la main ni oublier un ticket. `/review-pr` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pr-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
+**Quand l'utiliser** — `/create-commit` à la fin d'un développement (ou d'une étape), pour obtenir une branche correctement nommée et un historique lisible commit par commit sans le composer à la main. `/create-pull-request` quand la branche est prête à être proposée, pour ne plus rédiger la PR à la main ni oublier un ticket. `/review-pull-request` pour relire une PR ouverte, s'auto-relire avant de demander une review humaine (`--platform local`) ou vérifier ce qui serait posté (`--dry-run`). `/pull-request-insights` avant de merger, après un push sur une PR déjà approuvée, ou quand une PR stagne. `/deployment-status` après un merge pour savoir quand le changement arrive en recette puis en production, et juste après une mise en production pour vérifier que tout va bien.
 
 ### [`codebase-toolkit`](./plugins/codebase-toolkit)
 
@@ -335,8 +335,8 @@ flegars-claude-code-marketplace/
 │   │   ├── scripts/                    # premier plugin à mutualiser des scripts entre skills
 │   │   │   ├── commit.py               # /create-commit : collect / apply
 │   │   │   ├── pull_request.py         # /create-pull-request : collect / create
-│   │   │   ├── review.py               # /review-pr : collect / publish
-│   │   │   ├── insights.py             # /pr-insights : collect
+│   │   │   ├── review.py               # /review-pull-request : collect / publish
+│   │   │   ├── insights.py             # /pull-request-insights : collect
 │   │   │   ├── deploy.py               # /deployment-status : collect
 │   │   │   └── dtk/
 │   │   │       ├── commit/             # périmètre du diff, validation et application du plan de commits
@@ -356,14 +356,14 @@ flegars-claude-code-marketplace/
 │   │   │   │   ├── metadata.json
 │   │   │   │   └── references/
 │   │   │   │       └── pr-writing-rules.md # titre, description, écriture des issues
-│   │   │   ├── review-pr/
+│   │   │   ├── review-pull-request/
 │   │   │   │   ├── SKILL.md
 │   │   │   │   ├── metadata.json
 │   │   │   │   └── references/
 │   │   │   │       ├── review-format.md    # format interne neutre
 │   │   │   │       ├── review-rules.md     # règles de review
 │   │   │   │       └── platforms.md        # contrat et matrice des adaptateurs
-│   │   │   ├── pr-insights/
+│   │   │   ├── pull-request-insights/
 │   │   │   │   ├── SKILL.md
 │   │   │   │   ├── metadata.json
 │   │   │   │   └── references/
