@@ -1,6 +1,6 @@
 ---
-name: review-pr
-description: "Review de code d'une Pull Request / Merge Request : relève des problèmes concrets en commentaires inline (sévérité, justification, proposition), poste une synthèse unique mise à jour à chaque passage, sans jamais approuver ni noter. Applique les CLAUDE.md du repo relu, confronte le diff aux US rattachées, signale les correctifs récents écrasés. GitHub (et GitHub Enterprise), Azure DevOps et GitLab via leur CLI officielle (gh, az, glab) ; mode local universel (rapport Markdown + JSON) pour toute autre plateforme ou sans authentification ; --dry-run montre le payload natif sans rien poster. Déclencher quand l'utilisateur dit : /review-pr, 'review cette PR', 'review cette MR', 'fais une review', 'relis ma branche', 'review en local', 'dry-run de la review', ou fournit une URL de PR GitHub / Azure DevOps ou de MR GitLab."
+name: review-pull-request
+description: "Review de code d'une Pull Request / Merge Request : relève des problèmes concrets en commentaires inline (sévérité, justification, proposition), poste une synthèse unique mise à jour à chaque passage, sans jamais approuver ni noter. Applique les CLAUDE.md du repo relu, confronte le diff aux US rattachées, signale les correctifs récents écrasés. GitHub (et GitHub Enterprise), Azure DevOps et GitLab via leur CLI officielle (gh, az, glab) ; mode local universel (rapport Markdown + JSON) pour toute autre plateforme ou sans authentification ; --dry-run montre le payload natif sans rien poster. Déclencher quand l'utilisateur dit : /review-pull-request, 'review cette PR', 'review cette MR', 'fais une review', 'relis ma branche', 'review en local', 'dry-run de la review', ou fournit une URL de PR GitHub / Azure DevOps ou de MR GitLab."
 user_invocable: true
 argument-hint: "[url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]"
 ---
@@ -21,7 +21,7 @@ REVIEW="${CLAUDE_PLUGIN_ROOT}/scripts/review.py"
 ## Arguments
 
 ```
-/review-pr [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]
+/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--dry-run] [--request-changes]
 ```
 
 | Argument | Effet |
@@ -59,7 +59,7 @@ Déléguer à l'agent `pr-reviewer` (`subagent_type: delivery-toolkit:pr-reviewe
 > Dossier du plugin : `${CLAUDE_PLUGIN_ROOT}`.
 > `context_file` : `<context_file>`.
 > `output_file` : `<agent_review_file>`.
-> Lis d'abord `review-rules.md` puis `review-format.md` dans `${CLAUDE_PLUGIN_ROOT}/skills/review-pr/references/`,
+> Lis d'abord `review-rules.md` puis `review-format.md` dans `${CLAUDE_PLUGIN_ROOT}/skills/review-pull-request/references/`,
 > puis produis la review au format `agent-review.json`.
 
 Ne rien ajouter qui concerne la plateforme : le cœur n'en a pas besoin.

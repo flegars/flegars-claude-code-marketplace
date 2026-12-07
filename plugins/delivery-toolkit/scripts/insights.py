@@ -69,7 +69,7 @@ def collect(args) -> int:
         return _fail(str(error))
     detection = detect(args.platform, config, args.ref, gitcore.remote_url("origin", root))
     if detection["platform"] != "github":
-        return _fail(f"/pr-insights ne supporte que GitHub pour l'instant (plateforme détectée : "
+        return _fail(f"/pull-request-insights ne supporte que GitHub pour l'instant (plateforme détectée : "
                      f"{detection['platform']} — {detection['reason']}).")
     reader = GitHubReader(root, detection.get("host"))
     messages = []
@@ -111,7 +111,7 @@ def collect(args) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="insights", description="delivery-toolkit /pr-insights : collecte")
+    parser = argparse.ArgumentParser(prog="insights", description="delivery-toolkit /pull-request-insights : collecte")
     sub = parser.add_subparsers(dest="command", required=True)
     collect_parser = sub.add_parser("collect")
     collect_parser.add_argument("--platform", choices=["github", "ado", "gitlab", "local"])

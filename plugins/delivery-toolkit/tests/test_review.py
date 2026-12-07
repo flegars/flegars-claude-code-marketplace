@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 PLUGIN_DIR = Path(__file__).resolve().parents[1]
-SKILL_DIR = PLUGIN_DIR / "skills" / "review-pr"
+SKILL_DIR = PLUGIN_DIR / "skills" / "review-pull-request"
 SCRIPTS = PLUGIN_DIR / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 

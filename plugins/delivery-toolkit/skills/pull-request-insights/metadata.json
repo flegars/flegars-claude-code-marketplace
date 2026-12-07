@@ -1,5 +1,5 @@
 {
-  "name": "pr-insights",
+  "name": "pull-request-insights",
   "displayName": "PR insights",
   "description": "Fiche d'état d'une PR GitHub (métadonnées, conventions, checks, reviews, protection) et verdict argumenté sur la nécessité de redemander une review",
   "version": "3.0.0",

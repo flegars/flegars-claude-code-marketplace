@@ -24,7 +24,7 @@ PR="${CLAUDE_PLUGIN_ROOT}/scripts/pull_request.py"
 |---|---|
 | `--base` | Branche cible. Sinon : `base` de `.claude/delivery-toolkit.json`, puis branche par défaut du remote. |
 | `--draft` / `--ready` | Force le mode. Sinon : `pull_request.draft` de la configuration (**draft** par défaut). |
-| `--platform` | Force la plateforme (même détection que `/review-pr`). |
+| `--platform` | Force la plateforme (même détection que `/review-pull-request`). |
 | `--dry-run` | Rédige et affiche la commande native, sans pousser ni créer. |
 | `--yes` | Crée sans demander de confirmation après l'aperçu. |
 
@@ -42,7 +42,7 @@ python3 "$PR" collect [--base <branche>] [--platform <p>]
 - `ok: false` → afficher `error` (et `auth_command` s'il est présent) puis s'arrêter.
 - Afficher chaque entrée de `messages`.
 - `existing_pull_request` renseigné → donner son lien et **s'arrêter** : pas de doublon. Proposer de la relire
-  avec `/review-pr` si c'est utile.
+  avec `/review-pull-request` si c'est utile.
 - `push.state = divergente` → prévenir dès maintenant : la création échouera tant que la branche locale et
   `origin` n'auront pas été réconciliées (jamais de push forcé par ce skill).
 
