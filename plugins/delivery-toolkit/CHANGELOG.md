@@ -4,6 +4,34 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement
 
 Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
 
+## [4.1.0] — 2026-12-07
+
+### Ajouté
+
+- **`/review-pull-request` relit avec une équipe de relecteurs** lancés en parallèle selon le diff :
+  `pr-reviewer` (toujours), `pr-security-reviewer` (code ou fichier sensible), `pr-test-reviewer` (test touché
+  ou diff de production d'au moins `review.specialist_min_lines` lignes), `pr-spec-reviewer` (US rattachée).
+  Le choix est fait par script (`dtk/review/routing.py`) et affiché avec son motif.
+- **Vérification avant publication** : l'agent `pr-finding-verifier` (modèle `opus`) cherche à réfuter chaque
+  commentaire hors `question` et décide `keep`, `downgrade` ou `drop` avec un motif. Les commentaires abaissés
+  ou écartés apparaissent dans la section « Vérification » du rapport local et en `--dry-run`, jamais sur la PR.
+- Commandes `review.py merge` (validation par relecteur, fusion des doublons de même catégorie, signalement des
+  recouvrements entre catégories) et `review.py apply-verdicts`.
+- Options `--reviewers <liste>` et `--quick` ; clés de configuration `review.reviewers` et
+  `review.specialist_min_lines`.
+- Catégories de commentaire `security` et `tests` ; champ `reviewer` sur chaque commentaire ; synthèse avec
+  les relecteurs lancés et le bilan de la vérification.
+
+### Modifié
+
+- `pr-reviewer` ne traite plus la conformité à l'US (reprise par `pr-spec-reviewer`) ni la sécurité quand
+  `pr-security-reviewer` est lancé. Une US rattachée non analysée (`--quick`, relecteur désactivé) est
+  signalée comme telle dans la synthèse.
+- `review-rules.md` devient le socle commun à tous les relecteurs ; les axes de chacun sont dans
+  `references/axes/`, les règles du vérificateur dans `references/verification.md`.
+- Écrire directement `agent-review.json` puis lancer `publish` reste possible : le format et le marqueur
+  d'idempotence ne changent pas.
+
 ## [4.0.0] — 2026-12-07
 
 ### ⚠️ Changements cassants

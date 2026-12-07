@@ -1,8 +1,8 @@
 {
   "name": "review-pull-request",
   "displayName": "Review PR",
-  "description": "Review de code d'une PR / MR en commentaires inline avec synthèse unique, multi-plateforme (GitHub, Azure DevOps, GitLab) et mode local",
-  "version": "3.0.0",
+  "description": "Review de code d'une PR / MR par une équipe de relecteurs spécialisés (principal, sécurité, tests, conformité à l'US) lancés selon le diff, avec vérification de chaque commentaire avant publication en inline, multi-plateforme (GitHub, Azure DevOps, GitLab) et mode local",
+  "version": "3.1.0",
   "author": {
     "name": "Florian Legars",
     "email": "legars.florian@gmail.com"
@@ -16,8 +16,11 @@
     "azure-devops",
     "gitlab",
     "claude-md",
-    "user-story"
+    "user-story",
+    "multi-agent",
+    "security",
+    "tests"
   ],
   "category": "Quality",
-  "updatedAt": "2026-12-04"
+  "updatedAt": "2026-12-07"
 }
