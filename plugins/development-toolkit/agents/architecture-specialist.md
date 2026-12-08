@@ -7,7 +7,7 @@ tools:
   - Glob
   - Grep
   - Bash
-model: sonnet
+model: opus
 color: blue
 ---
 
