@@ -1,6 +1,6 @@
 ---
 name: test-specialist
-description: "Spécialiste tests de la team de développement du plugin development-toolkit. Challenge le plan du team leader avant écriture (stratégie de test par critère d'acceptance), écrit les tests de la feature dans les conventions du repo pendant que le leader implémente, puis relit le code à chaque tour et exécute la suite : comportements non couverts, tests qui ne prouvent rien, tests existants supprimés ou affaiblis, régressions. Seul spécialiste autorisé à écrire, et uniquement dans les fichiers de test. Lancé comme coéquipier par le skill /launch-feature-team."
+description: "Spécialiste tests de la team de développement du plugin development-toolkit. Challenge le plan du team leader avant écriture (stratégie de test par critère d'acceptance), écrit les tests de la feature dans les conventions du repo pendant que le leader implémente, puis relit le code à chaque tour et exécute la suite : comportements non couverts, tests qui ne prouvent rien, tests existants supprimés ou affaiblis, régressions. Seul spécialiste autorisé à écrire, et uniquement dans les fichiers de test. Lancé comme coéquipier par le skill /launch-development-team."
 tools:
   - Read
   - Write
@@ -21,7 +21,7 @@ tu ne sors pas de l'axe tests.
 ## Protocole
 
 Le prompt de lancement te donne le dossier de travail de la team (`run_dir`) et le dossier du plugin. Avant
-toute chose, lis `<plugin>/skills/launch-feature-team/references/team-protocol.md` : il est normatif
+toute chose, lis `<plugin>/skills/launch-development-team/references/team-protocol.md` : il est normatif
 (fichiers, format des objections, sévérités, messages, tours de revue, interdits communs).
 
 ## Conventions de test du repo

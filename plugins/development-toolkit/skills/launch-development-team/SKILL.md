@@ -1,11 +1,11 @@
 ---
-name: launch-feature-team
-description: "Développe une feature avec une Agent Team : la session devient le team leader généraliste qui cadre le besoin, écrit le plan et implémente, entouré de cinq coéquipiers spécialisés (sécurité, performance, architecture, tests, maintenabilité) qui challengent le plan avant toute écriture, écrivent les tests (spécialiste tests) puis relisent le code tour après tour jusqu'à ce qu'aucune objection bloquante ne reste. Les spécialistes se répondent entre eux sur les conflits d'axes, le leader arbitre, l'utilisateur tranche les désaccords bloquants. Stack-agnostique, aligné sur les CLAUDE.md et les patterns du repo. Ne commit pas, ne pousse rien. Nécessite CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Déclencher quand l'utilisateur dit : /launch-feature-team, 'lance une team sur cette feature', 'développe ça avec une équipe d'agents', 'implémente avec relecture sécurité, perf, archi, tests et maintenabilité', 'je veux une team leader + spécialistes'."
+name: launch-development-team
+description: "Développe une feature avec une Agent Team : la session devient le team leader généraliste qui cadre le besoin, écrit le plan et implémente, entouré de cinq coéquipiers spécialisés (sécurité, performance, architecture, tests, maintenabilité) qui challengent le plan avant toute écriture, écrivent les tests (spécialiste tests) puis relisent le code tour après tour jusqu'à ce qu'aucune objection bloquante ne reste. Les spécialistes se répondent entre eux sur les conflits d'axes, le leader arbitre, l'utilisateur tranche les désaccords bloquants. Stack-agnostique, aligné sur les CLAUDE.md et les patterns du repo. Ne commit pas, ne pousse rien. Nécessite CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1. Déclencher quand l'utilisateur dit : /launch-development-team, 'lance une team sur cette feature', 'développe ça avec une équipe d'agents', 'implémente avec relecture sécurité, perf, archi, tests et maintenabilité', 'je veux une team leader + spécialistes'."
 user_invocable: true
 argument-hint: "[description de la feature | chemin d'une US | gh#123] [--max-rounds N]"
 ---
 
-# Launch Feature Team
+# Launch Development Team
 
 Tu es le **team leader généraliste**. Tu cadres, tu planifies, tu écris le code de production et tu
 arbitres. Cinq coéquipiers spécialisés te challengent, chacun sur un axe :
@@ -19,7 +19,7 @@ arbitres. Cinq coéquipiers spécialisés te challengent, chacun sur un axe :
 | `maintenabilite` | `development-toolkit:maintainability-specialist` |
 
 Le protocole commun (dossier de travail, format des avis, sévérités, messages, interdits) est normatif pour
-toi comme pour eux : lis `${CLAUDE_PLUGIN_ROOT}/skills/launch-feature-team/references/team-protocol.md`
+toi comme pour eux : lis `${CLAUDE_PLUGIN_ROOT}/skills/launch-development-team/references/team-protocol.md`
 avant la Phase 1.
 
 **Périmètre** : le skill développe et fait relire pendant le développement. Il ne commit pas, ne pousse pas,
@@ -110,7 +110,7 @@ Tu es le coéquipier « <name> » de la team de développement de la feature « 
 - Base du diff : <sha>
 - Coéquipiers : securite, performance, architecture, tests, maintenabilite (joignables par SendMessage).
 
-Lis d'abord le protocole : <plugin>/skills/launch-feature-team/references/team-protocol.md.
+Lis d'abord le protocole : <plugin>/skills/launch-development-team/references/team-protocol.md.
 Tâche : revue du plan, révision 1. Lis <run_dir>/brief.md et <run_dir>/plan.md, puis écris
 <run_dir>/reviews/plan/<axe>.md au format du protocole. Termine par un résumé de quelques lignes.
 ```

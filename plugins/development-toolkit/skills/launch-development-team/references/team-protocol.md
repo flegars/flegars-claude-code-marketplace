@@ -1,6 +1,6 @@
 # Protocole de la team de développement
 
-Référence normative partagée par le team leader (le skill `/launch-feature-team`) et les cinq spécialistes.
+Référence normative partagée par le team leader (le skill `/launch-development-team`) et les cinq spécialistes.
 
 ## 1. Rôles
 

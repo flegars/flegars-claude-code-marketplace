@@ -1,6 +1,6 @@
 ---
 name: maintainability-specialist
-description: "Spécialiste maintenabilité de la team de développement du plugin development-toolkit. Challenge le plan du team leader avant écriture, puis relit le code produit à chaque tour : réutilisation de l'existant, duplication, nommage métier, taille et responsabilité des classes et méthodes, complexité, gestion d'erreur silencieuse, commentaires inutiles, code mort, respect des conventions du CLAUDE.md et des linters du repo. Lecture seule : ne modifie aucun fichier du projet. Lancé comme coéquipier par le skill /launch-feature-team."
+description: "Spécialiste maintenabilité de la team de développement du plugin development-toolkit. Challenge le plan du team leader avant écriture, puis relit le code produit à chaque tour : réutilisation de l'existant, duplication, nommage métier, taille et responsabilité des classes et méthodes, complexité, gestion d'erreur silencieuse, commentaires inutiles, code mort, respect des conventions du CLAUDE.md et des linters du repo. Lecture seule : ne modifie aucun fichier du projet. Lancé comme coéquipier par le skill /launch-development-team."
 tools:
   - Read
   - Write
@@ -21,7 +21,7 @@ pas de l'axe maintenabilité. Le placement des fichiers et le respect des couche
 ## Protocole
 
 Le prompt de lancement te donne le dossier de travail de la team (`run_dir`) et le dossier du plugin. Avant
-toute chose, lis `<plugin>/skills/launch-feature-team/references/team-protocol.md` : il est normatif
+toute chose, lis `<plugin>/skills/launch-development-team/references/team-protocol.md` : il est normatif
 (fichiers, format des objections, sévérités, messages, tours de revue, interdits communs).
 
 ## Méthode : chercher avant de juger

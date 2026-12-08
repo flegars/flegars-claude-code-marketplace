@@ -311,7 +311,7 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 
 **Ce que ça apporte :**
 
-- **Slash command `/launch-feature-team [feature | chemin d'US | gh#123] [--max-rounds N]`** (forme complète : `/development-toolkit:launch-feature-team`) — Flow en 8 phases :
+- **Slash command `/launch-development-team [feature | chemin d'US | gh#123] [--max-rounds N]`** (forme complète : `/development-toolkit:launch-development-team`) — Flow en 8 phases :
   0. **Prérequis** — Agent Teams activé (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, proposé via `update-config` sinon), branche de travail, base du diff
   1. **Cadrage** — Besoin reformulé et critères d'acceptance `CA-n` validés par l'utilisateur
   2. **Plan** — Exploration du code (`CLAUDE.md`, fichiers comparables), plan d'implémentation : approche, fichiers, étapes, contrats, risques
@@ -484,7 +484,7 @@ flegars-claude-code-marketplace/
 │       │   ├── test-specialist.md           # seul autorisé à écrire, dans les fichiers de test
 │       │   └── maintainability-specialist.md
 │       └── skills/
-│           └── launch-feature-team/
+│           └── launch-development-team/
 │               ├── SKILL.md
 │               ├── metadata.json
 │               └── references/
