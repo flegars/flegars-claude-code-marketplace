@@ -303,6 +303,33 @@ Les trois agents (`backend-specialist`, `frontend-specialist`, `flow-tracer`) so
 
 **Quand l'utiliser** — `/deep-debugging` dès qu'une issue Sentry, un ticket de bug ou un comportement anormal demande une vraie correction, surtout quand la tentation est de « juste ajouter un check ». `/debug-runbook` dès qu'un incident de données en production se présente (« j'ai encore le bug de … », « un commercial me remonte que … »), pour suivre la procédure éprouvée au lieu de la réinventer. Ou pour documenter un incident qu'on vient de corriger à la main, afin que le suivant ne reparte pas de zéro.
 
+### [`development-toolkit`](./plugins/development-toolkit)
+
+> Développement d'une feature par une Agent Team : un team leader généraliste qui planifie et implémente, entouré de cinq coéquipiers spécialisés (sécurité, performance, architecture, tests, maintenabilité) qui challengent le plan, écrivent les tests et relisent le code jusqu'à zéro objection bloquante.
+
+**À quoi ça sert** — Développer une feature en faisant porter chaque exigence transverse par un expert dédié, **pendant** le développement plutôt qu'après. La session devient le team leader : elle cadre le besoin, écrit le plan et le code de production, et arbitre. Les spécialistes interviennent deux fois : avant toute écriture, sur le plan (c'est là qu'une faille, un N+1 ou une fuite de couche coûte le moins cher à corriger), puis sur le code, tour après tour. Grâce aux [Agent Teams](https://code.claude.com/docs/en/agent-teams), ils se répondent entre eux quand leurs axes se contredisent (un cache contre la simplicité, un index contre une migration risquée) ; le leader arbitre, l'utilisateur tranche tout désaccord bloquant. Stack-agnostique : chaque spécialiste juge à l'aune des `CLAUDE.md` et des patterns du repo, jamais d'un idéal.
+
+**Ce que ça apporte :**
+
+- **Slash command `/launch-feature-team [feature | chemin d'US | gh#123] [--max-rounds N]`** (forme complète : `/development-toolkit:launch-feature-team`) — Flow en 8 phases :
+  0. **Prérequis** — Agent Teams activé (`CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1`, proposé via `update-config` sinon), branche de travail, base du diff
+  1. **Cadrage** — Besoin reformulé et critères d'acceptance `CA-n` validés par l'utilisateur
+  2. **Plan** — Exploration du code (`CLAUDE.md`, fichiers comparables), plan d'implémentation : approche, fichiers, étapes, contrats, risques
+  3. **Lancement de la team** — Cinq coéquipiers lancés en parallèle, revue du plan par chacun sur son axe
+  4. **Arbitrage du plan** — Chaque objection acceptée, rejetée (avec raison) ou reportée dans `decisions.md` ; validation du plan par l'utilisateur
+  5. **Implémentation** — Le leader écrit le code de production pendant que le spécialiste tests écrit les tests de la stratégie validée
+  6. **Revue du code** — Tours de relecture (3 au plus par défaut, re-relecture ciblée à partir du 2e) jusqu'à zéro objection bloquante et tests verts
+  7. **Clôture** — Synthèse courte, arrêt de la team, proposition de `/create-commit` puis `/review-pull-request`. Aucun commit, aucun push
+- **Agents spécialisés**, lancés comme coéquipiers, en lecture seule sur le projet (sauf `test-specialist`, limité aux fichiers de test) :
+  - `security-specialist` — contrôle d'accès, injection, validation, secrets et données sensibles, appels sortants, webhooks ; chaque objection décrit un chemin de la source au point d'arrivée, après recherche de la protection existante
+  - `performance-specialist` — N+1, hydratation excessive, pagination, index, synchrone vs asynchrone, réseau, mémoire, cache, rendus front ; pas d'objection sans volume plausible
+  - `architecture-specialist` — couches, placement, patterns du projet (CQRS, hexagonal, API Platform, Messenger), frontières, contrats publics, sur-construction ; n'impose jamais un pattern absent du repo
+  - `test-specialist` — stratégie de test par critère d'acceptance, écriture des tests, exécution de la suite, régressions et tests qui ne prouvent rien
+  - `maintainability-specialist` — réutilisation de l'existant, duplication, nommage métier, responsabilités, erreurs avalées, commentaires inutiles, règles des linters
+- **Protocole figé `team-protocol.md`** — Rôles et périmètres d'écriture (un rédacteur par fichier), dossier de travail dans `.git` (hors du diff), format des avis et des objections (`SEC-n`, `PERF-n`…, sévérité `bloquant` / `important` / `suggestion`, preuve ancrée `fichier:ligne`, proposition alignée sur le projet), messages entre coéquipiers et règlement des conflits d'axes, interdits communs (aucune commande git qui modifie l'état, aucun secret recopié).
+
+**Quand l'utiliser** — Pour une feature qui mérite plus qu'une relecture après coup : code sensible (droits, données financières ou personnelles), volume de données réel, nouveau module qui doit s'insérer proprement dans l'architecture. Pour une petite modification, une relecture `/review-pull-request` en fin de développement suffit et coûte bien moins de tokens : chaque coéquipier consomme un contexte complet.
+
 ## Structure
 
 ```
@@ -433,20 +460,35 @@ flegars-claude-code-marketplace/
 │   │           ├── metadata.json
 │   │           └── references/
 │   │               └── flow-template.md
-│   └── debug-toolkit/
+│   ├── debug-toolkit/
+│   │   ├── .claude-plugin/
+│   │   │   └── plugin.json
+│   │   └── skills/
+│   │       ├── deep-debugging/
+│   │       │   ├── SKILL.md
+│   │       │   ├── metadata.json
+│   │       │   └── references/
+│   │       │       └── sources.md           # acquisition Sentry / GitHub / description
+│   │       └── debug-runbook/
+│   │           ├── SKILL.md
+│   │           ├── metadata.json
+│   │           └── references/
+│   │               └── fiche-template.md   # template de fiche incident figé
+│   └── development-toolkit/
 │       ├── .claude-plugin/
 │       │   └── plugin.json
+│       ├── agents/                          # coéquipiers de l'Agent Team
+│       │   ├── security-specialist.md
+│       │   ├── performance-specialist.md
+│       │   ├── architecture-specialist.md
+│       │   ├── test-specialist.md           # seul autorisé à écrire, dans les fichiers de test
+│       │   └── maintainability-specialist.md
 │       └── skills/
-│           ├── deep-debugging/
-│           │   ├── SKILL.md
-│           │   ├── metadata.json
-│           │   └── references/
-│           │       └── sources.md           # acquisition Sentry / GitHub / description
-│           └── debug-runbook/
+│           └── launch-feature-team/
 │               ├── SKILL.md
 │               ├── metadata.json
 │               └── references/
-│                   └── fiche-template.md   # template de fiche incident figé
+│                   └── team-protocol.md    # rôles, format des avis, sévérités, messages, interdits
 └── README.md
 ```
 

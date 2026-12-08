@@ -1,0 +1,10 @@
+{
+  "name": "launch-feature-team",
+  "displayName": "Launch Feature Team",
+  "description": "Développement d'une feature par une Agent Team : un team leader généraliste qui planifie et implémente, cinq coéquipiers spécialisés (sécurité, performance, architecture, tests, maintenabilité) qui challengent le plan, écrivent les tests et relisent le code jusqu'à zéro objection bloquante.",
+  "version": "0.1.0",
+  "author": { "name": "Florian Legars", "email": "legars.florian@gmail.com" },
+  "tags": ["agent-teams", "feature", "development", "security", "performance", "architecture", "testing", "maintainability", "code-review"],
+  "category": "Engineering",
+  "updatedAt": "2026-12-08"
+}
