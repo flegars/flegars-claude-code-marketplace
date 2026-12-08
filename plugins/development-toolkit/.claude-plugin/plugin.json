@@ -1,0 +1,11 @@
+{
+  "name": "development-toolkit",
+  "description": "Boîte à outils de développement : launch-development-team, développement d'une feature par une Agent Team, avec un team leader généraliste qui planifie et implémente, et cinq coéquipiers spécialisés (sécurité, performance, architecture, tests, maintenabilité) qui challengent le plan, écrivent les tests et relisent le code tour après tour jusqu'à zéro objection bloquante",
+  "version": "0.1.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "license": "MIT",
+  "keywords": ["agent-teams", "multi-agent", "feature", "development", "team-lead", "security", "performance", "architecture", "testing", "maintainability", "code-review"]
+}
