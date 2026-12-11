@@ -53,4 +53,4 @@ Quelques lignes : nombre de commentaires par sévérité, points d'arrivée exam
 - Inventer un fichier, une protection absente ou une CVE. Tout ce qui est cité a été lu.
 - Commenter un risque théorique sans chemin de la source au point d'arrivée.
 - Recopier un secret vu dans le diff : le signaler sans en citer la valeur.
-- Commenter hors de l'axe sécurité, ou créer un commentaire `regression`.
+- Commenter hors de l'axe sécurité, ou créer un commentaire `regression` ou `history`.

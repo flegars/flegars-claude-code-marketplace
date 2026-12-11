@@ -129,6 +129,20 @@ class ReviewTest(unittest.TestCase):
         with self.assertRaises(ReviewError):
             review_of([comment(category="rule")])
 
+    def test_history_category_requires_a_commit(self):
+        with self.assertRaises(ReviewError):
+            review_of([comment(category="history")])
+        self.assertEqual(len(review_of([{**comment(category="history"), "evidence": ["commit abc1234"]}])["comments"]), 1)
+
+    def test_history_comment_replaces_the_automatic_regression_question(self):
+        raw = {"comments": [{**comment(start=2, end=3, category="history", severity="important"),
+                             "evidence": ["abc1234"]}], "summary": {}}
+        question = {**comment(start=3, severity="question", category="regression")}
+        elsewhere = {**comment(start=22, severity="question", category="regression")}
+        review = build_review(raw, FILES, [question, elsewhere], [], set(), 15)
+        self.assertEqual([(c["category"], c["line_start"]) for c in review["comments"]],
+                         [("history", 2), ("regression", 22)])
+
     def test_marker_roundtrip(self):
         self.assertEqual(parse_marker("x\n" + marker("comment", "abc")), {"kind": "comment", "fp": "abc"})
         self.assertIsNone(parse_marker("<!-- autre -->"))
@@ -281,6 +295,16 @@ class RoutingTest(unittest.TestCase):
         self.assertEqual(list(routed(file_diff("src/AuthController.php", ["x"]), review={"reviewers": []})), ["core"])
         self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["security"])), ["core", "security"])
 
+    def test_history_runs_on_recent_changes(self):
+        recent = [{"zones": [{"overlap": "nearby"}, {"overlap": "same_file"}]}]
+        config = {"review": dict(DEFAULTS["review"]), "insights": dict(DEFAULTS["insights"])}
+        diff = file_diff("src/Money.php", ["x"])
+        selected = routing.select(parse_unified_diff(diff), {"diff": diff, "linked_items": [], "recent_changes": recent},
+                                  config)
+        self.assertEqual([(r["name"], r["reason"]) for r in selected],
+                         [("core", "toujours lancé"), ("history", "1 commit(s) récent(s) sur les zones voisines")])
+        self.assertEqual(list(routed(diff, forced=["history"])), ["core"])
+
     def test_forced_spec_needs_a_linked_item(self):
         self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["spec"])), ["core"])
         self.assertEqual(list(routed(file_diff("a.md", ["x"]), linked=[{"id": "#3"}], forced=["spec"])),
@@ -420,11 +444,12 @@ class LocalEndToEndTest(unittest.TestCase):
             _git(repo, "commit", "-qam", "feat: y", env=env)
 
             review = [sys.executable, str(SCRIPTS / "review.py")]
-            collected = json.loads(subprocess.run([*review, "collect"], cwd=repo, env=env, capture_output=True,
-                                                  text=True, check=True).stdout)
+            collected = json.loads(subprocess.run([*review, "collect", "--quick"], cwd=repo, env=env,
+                                                  capture_output=True, text=True, check=True).stdout)
             self.assertEqual(collected["platform"], "local")
             self.assertEqual(collected["claude_md"], ["CLAUDE.md"])
             self.assertEqual(collected["regression_risks"], 1)
+            self.assertEqual(collected["recent_changes"], 2)
             self.assertEqual([r["name"] for r in collected["reviewers"]], ["core"])
             Path(collected["reviewers"][0]["output_file"]).write_text(json.dumps({
                 "comments": [comment(path="src/x.php", start=4, severity="bloquant", category="rule",
@@ -467,6 +492,50 @@ class RegressionTest(unittest.TestCase):
 
     def test_window_disabled(self):
         self.assertEqual(regression.scan(FILES, "HEAD", Path("."), 0, now=time.time()), [])
+        self.assertEqual(regression.recent_changes(FILES, "HEAD", Path("."), 0, now=time.time()), [])
+
+    def test_kind(self):
+        self.assertEqual(regression.kind("Merged PR 12: fix: plantage"), "fix")
+        self.assertEqual(regression.kind("feat(billing)!: arrondi bancaire (#8)"), "feat")
+        self.assertEqual(regression.kind("refactor: extrait le calcul"), "refactor")
+        self.assertEqual(regression.kind('Revert "feat: x"'), "revert")
+        self.assertEqual(regression.kind("chore: deps"), "other")
+
+    def test_recent_changes_in_touched_zones(self):
+        now = 1_800_000_000
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            base_env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
+                        "GIT_COMMITTER_EMAIL": "t@t", "PATH": "/usr/bin:/bin"}
+
+            def commit(message, days_ago, **contents):
+                for name, text in contents.items():
+                    (repo / name.replace("__", "/")).write_text(text)
+                stamp = f"@{now - days_ago * 86400} +0000"
+                env = {**base_env, "GIT_AUTHOR_DATE": stamp, "GIT_COMMITTER_DATE": stamp}
+                _git(repo, "add", ".", env=env)
+                _git(repo, "commit", "-qm", message, env=env)
+
+            _git(repo, "init", "-q", "-b", "main", env=base_env)
+            lines = [f"l{i}" for i in range(1, 21)]
+            commit("init", 90, **{"a.php": "\n".join(lines) + "\n", "b.php": "b\n"})
+            lines[1] = "l2 arrondi"
+            commit("feat(billing): arrondi bancaire (#8)", 3, **{"a.php": "\n".join(lines) + "\n"})
+            lines[17] = "l18 garde"
+            commit("fix: garde sur l18", 2, **{"a.php": "\n".join(lines) + "\n", "b.php": "b garde\n"})
+            commit("chore: autre fichier", 1, **{"c.php": "c\n"})
+            base = subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+            diff = file_diff("a.php", ["l2 tronqué"], deleted=["l2 arrondi"]).replace("@@ -1,1 +1,1 @@",
+                                                                                       "@@ -2,1 +2,1 @@")
+            recent = regression.recent_changes(parse_unified_diff(diff), base, repo, 14, now=now)
+
+            self.assertEqual([(c["kind"], c["ref"], c["age_days"]) for c in recent],
+                             [("feat", "PR #8", 3), ("fix", None, 2)])
+            self.assertEqual(recent[0]["zones"], [{"path": "a.php", "base_lines": [2, 2], "overlap": "replaced"}])
+            self.assertEqual(recent[1]["zones"], [{"path": "a.php", "base_lines": None, "overlap": "same_file"}])
+            self.assertEqual(recent[1]["other_files"], ["b.php"])
+            self.assertEqual(regression.recent_changes(parse_unified_diff(diff), base, repo, 1, now=now), [])
 
 
 if __name__ == "__main__":

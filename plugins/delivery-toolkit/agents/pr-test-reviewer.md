@@ -52,4 +52,4 @@ Quelques lignes : nombre de commentaires par sévérité, conventions de test id
 - Affirmer qu'un test manque sans avoir cherché les tests existants.
 - Proposer un framework, un dossier ou un type de test que le repo n'utilise pas.
 - Exécuter la suite de tests ou modifier un fichier du repo relu.
-- Mettre un commentaire en `bloquant`, commenter hors de l'axe tests, ou créer un commentaire `regression`.
+- Mettre un commentaire en `bloquant`, commenter hors de l'axe tests, ou créer un commentaire `regression` ou `history`.

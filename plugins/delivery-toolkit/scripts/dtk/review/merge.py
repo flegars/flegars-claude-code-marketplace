@@ -1,13 +1,8 @@
-from .review import SEVERITIES, ReviewError, _normalize, _validate_comment
+from .review import SEVERITIES, ReviewError, _normalize, _overlap, _validate_comment
 from .routing import AGENTS
 
 DECISIONS = ("keep", "downgrade", "drop")
 _RANK = {severity: rank for rank, severity in enumerate(SEVERITIES)}
-
-
-def _overlap(a: dict, b: dict) -> bool:
-    return (a["path"], a["side"]) == (b["path"], b["side"]) \
-        and a["line_start"] <= b["line_end"] and b["line_start"] <= a["line_end"]
 
 
 def _collect(reviews: dict[str, dict | None], ran: list[str]) -> list[dict]:

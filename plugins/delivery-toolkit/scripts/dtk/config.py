@@ -12,7 +12,7 @@ DEFAULTS = {
     "review": {
         "regression_window_days": 14,
         "max_inline_comments": 15,
-        "reviewers": ["security", "tests", "spec"],
+        "reviewers": ["security", "tests", "spec", "history"],
         "specialist_min_lines": 50,
     },
     "insights": {
