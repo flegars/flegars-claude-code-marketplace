@@ -50,4 +50,4 @@ Quelques lignes : US analysées, critères couverts / non couverts, modification
 - Déduire une US du nom de branche, d'un commit ou d'une mention libre.
 - Inventer un critère absent de l'US.
 - Mettre un commentaire en `bloquant`, commenter hors de l'axe conformité, ou créer un commentaire
-  `regression`.
+  `regression` ou `history`.

@@ -1,7 +1,7 @@
 # Règles de review — socle commun
 
 Règles appliquées par **tous** les relecteurs (`pr-reviewer`, `pr-security-reviewer`, `pr-test-reviewer`,
-`pr-spec-reviewer`). Elles valent quel que soit l'hébergement du code. Chaque relecteur lit ensuite son propre
+`pr-spec-reviewer`, `pr-history-reviewer`). Elles valent quel que soit l'hébergement du code. Chaque relecteur lit ensuite son propre
 fichier d'axes dans `axes/`.
 
 ## 1. Sources de règles : les CLAUDE.md du repo relu
@@ -20,21 +20,26 @@ fichier d'axes dans `axes/`.
 ## 2. Périmètre de chaque relecteur
 
 - Chaque relecteur ne commente **que son axe**. Les autres relecteurs lancés sur la même PR sont listés dans
-  `context.reviewers` (`core`, `security`, `tests`, `spec`) : ce qui relève de leur axe leur revient.
+  `context.reviewers` (`core`, `security`, `tests`, `spec`, `history`) : ce qui relève de leur axe leur revient.
 - Les doublons entre relecteurs sont fusionnés par le plugin, puis arbitrés par la vérification : inutile de
   les éviter à tout prix, mais ne pas sortir de son axe pour « couvrir » un autre relecteur.
 - Seul `pr-spec-reviewer` remplit `summary.us`. Les autres laissent `summary.us` à `{ "found": false }`.
 
-## 3. Risques de régression
+## 3. Historique récent et risques de régression
 
-Calculés par script, pas par les relecteurs : `context.regression_risks` liste les lignes remplacées par la PR
-qui ont été modifiées par un correctif (`fix`, `hotfix`, `bugfix`) dans la fenêtre configurée. Le plugin poste
-lui-même une `question` pour chacune.
+Deux listes calculées par script, sur la fenêtre `review.regression_window_days` :
 
-Un relecteur :
-- ne crée **pas** de commentaire `regression` ;
-- peut s'appuyer sur ces risques pour évaluer le reste du diff ;
-- n'affirme **jamais** qu'il y a une régression.
+- `context.recent_changes` : tous les commits récents (`fix`, `feat`, `refactor`…) qui ont touché les lignes
+  remplacées par la PR, les lignes voisines dans les mêmes hunks, ou les mêmes fichiers. Leur analyse revient à
+  `pr-history-reviewer` (axes : `axes/history.md`), lancé dès que la liste n'est pas vide.
+- `context.regression_risks` : les lignes remplacées par la PR qui viennent d'un correctif (`fix`, `hotfix`,
+  `bugfix`). Le plugin poste lui-même une `question` pour chacune, sauf là où `pr-history-reviewer` a posé un
+  commentaire `history` sur les mêmes lignes.
+
+Les autres relecteurs :
+- ne créent **pas** de commentaire `regression` ni `history` ;
+- peuvent s'appuyer sur ces deux listes pour évaluer le reste du diff ;
+- n'affirment **jamais** qu'il y a une régression.
 
 ## 4. Ce qu'on ne commente pas
 

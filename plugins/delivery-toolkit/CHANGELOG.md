@@ -4,6 +4,28 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement
 
 Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
 
+## [4.2.0] — 2026-12-11
+
+### Ajouté
+
+- **Relecteur `pr-history-reviewer`** (modèle `opus`) : lancé quand des commits récents ont touché les zones ou
+  les fichiers de la PR. Il lit chacun (`git show`) et relève, en catégorie `history`, les changements qui
+  annulent un changement récent, contournent une règle tout juste posée, réintroduisent un motif retiré,
+  propagent mal un changement fait ailleurs, s'appuient sur un contrat périmé ou modifient à nouveau un
+  comportement fraîchement changé sans l'annoncer. Axes : `references/axes/history.md`.
+- `context.recent_changes` (calculé par `dtk/review/regression.py`) : commits de la fenêtre
+  `review.regression_window_days`, tous types confondus, avec leur recouvrement (`replaced`, `nearby`,
+  `same_file`) et les fichiers qu'ils ont modifiés hors de la PR. Synthèse : section « Changements récents
+  examinés ».
+- Un commentaire `history` doit citer un SHA de commit dans `evidence` ; le vérificateur relit le commit cité.
+
+### Modifié
+
+- `history` rejoint les relecteurs par défaut de `review.reviewers`. Un repo qui fixe déjà cette liste doit
+  l'y ajouter pour en profiter.
+- La `question` automatique de régression n'est plus postée sur des lignes déjà couvertes par un commentaire
+  `history`.
+
 ## [4.1.0] — 2026-12-07
 
 ### Ajouté

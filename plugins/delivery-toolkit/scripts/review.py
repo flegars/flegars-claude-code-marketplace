@@ -93,14 +93,19 @@ def collect(args) -> int:
     context["linters"] = repo_context.linters(tree)
     risks = regression.scan(files, context["base_sha"], root, config["review"]["regression_window_days"])
     context["regression_risks"] = risks
+    recent = regression.recent_changes(files, context["base_sha"], root, config["review"]["regression_window_days"])
+    context["recent_changes"] = recent
     context["config"] = config
     forced = ["core"] if args.quick else args.reviewers.split(",") if args.reviewers else None
     unknown = sorted(set(forced or []) - set(routing.AGENTS))
     if unknown:
         return _fail(f"Relecteur(s) inconnu(s) : {', '.join(unknown)} (attendu : {' | '.join(routing.AGENTS)}).")
     reviewers = routing.select(files, context, config, forced)
-    if forced and "spec" in forced and "spec" not in {r["name"] for r in reviewers}:
+    selected = {r["name"] for r in reviewers}
+    if forced and "spec" in forced and "spec" not in selected:
         messages.append("Relecteur spec ignoré : aucune US ou issue rattachée à la PR.")
+    if forced and "history" in forced and "history" not in selected:
+        messages.append("Relecteur history ignoré : aucun commit récent sur les fichiers modifiés.")
     context["reviewers"] = [r["name"] for r in reviewers]
 
     work_dir = _work_dir(root, context)
@@ -125,6 +130,7 @@ def collect(args) -> int:
         "linters": context["linters"],
         "linked_items": [item["id"] for item in context["linked_items"]],
         "regression_risks": len(risks),
+        "recent_changes": len(recent),
     })
     return 0
 
@@ -211,7 +217,8 @@ def publish(args) -> int:
     try:
         review = build_review(raw, parse_unified_diff(context["diff"]),
                               regression.to_comments(context["regression_risks"]), context["regression_risks"],
-                              {c["fingerprint"] for c in existing["comments"]}, max_inline)
+                              {c["fingerprint"] for c in existing["comments"]}, max_inline,
+                              context.get("recent_changes"))
     except ReviewError as error:
         return _fail(str(error))
     (work_dir / "review.json").write_text(json.dumps(review, ensure_ascii=False, indent=2), encoding="utf-8")

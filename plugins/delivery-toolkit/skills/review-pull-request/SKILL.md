@@ -1,8 +1,8 @@
 ---
 name: review-pull-request
-description: "Review de code d'une Pull Request / Merge Request : relève des problèmes concrets en commentaires inline (sévérité, justification, proposition), poste une synthèse unique mise à jour à chaque passage, sans jamais approuver ni noter. Équipe de relecteurs lancés en parallèle selon le diff (principal toujours ; sécurité, tests et conformité à l'US quand le diff le justifie), fusion des doublons puis vérification indépendante de chaque commentaire avant publication. Applique les CLAUDE.md du repo relu, confronte le diff aux US rattachées, signale les correctifs récents écrasés. GitHub (et GitHub Enterprise), Azure DevOps et GitLab via leur CLI officielle (gh, az, glab) ; mode local universel (rapport Markdown + JSON) pour toute autre plateforme ou sans authentification ; --dry-run montre le payload natif sans rien poster. Déclencher quand l'utilisateur dit : /review-pull-request, 'review cette PR', 'review cette MR', 'fais une review', 'relis ma branche', 'review en local', 'dry-run de la review', ou fournit une URL de PR GitHub / Azure DevOps ou de MR GitLab."
+description: "Review de code d'une Pull Request / Merge Request : relève des problèmes concrets en commentaires inline (sévérité, justification, proposition), poste une synthèse unique mise à jour à chaque passage, sans jamais approuver ni noter. Équipe de relecteurs lancés en parallèle selon le diff (principal toujours ; sécurité, tests et conformité à l'US quand le diff le justifie), fusion des doublons puis vérification indépendante de chaque commentaire avant publication. Applique les CLAUDE.md du repo relu, confronte le diff aux US rattachées, relève les changements qui annulent, contournent ou modifient un comportement récemment changé. GitHub (et GitHub Enterprise), Azure DevOps et GitLab via leur CLI officielle (gh, az, glab) ; mode local universel (rapport Markdown + JSON) pour toute autre plateforme ou sans authentification ; --dry-run montre le payload natif sans rien poster. Déclencher quand l'utilisateur dit : /review-pull-request, 'review cette PR', 'review cette MR', 'fais une review', 'relis ma branche', 'review en local', 'dry-run de la review', ou fournit une URL de PR GitHub / Azure DevOps ou de MR GitLab."
 user_invocable: true
-argument-hint: "[url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec] [--quick] [--dry-run] [--request-changes]"
+argument-hint: "[url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history] [--quick] [--dry-run] [--request-changes]"
 ---
 
 # Review PR
@@ -21,6 +21,7 @@ fusion, application des verdicts, publication), les agents relisent.
 | `pr-security-reviewer` | Contrôle d'accès, injection, validation, secrets, données sensibles | code ou fichier sensible dans le diff |
 | `pr-test-reviewer` | Comportements sans test, tests affaiblis | test touché, ou diff de production assez gros |
 | `pr-spec-reviewer` | Critères d'acceptation, périmètre de l'US | US / issue rattachée |
+| `pr-history-reviewer` | Annulation, contournement, réintroduction ou propagation incomplète d'un comportement récemment changé | commit récent sur les zones ou fichiers touchés |
 | `pr-finding-verifier` | Réfute chaque commentaire avant publication | dès qu'il y a un commentaire à vérifier |
 
 ```
@@ -30,7 +31,7 @@ REVIEW="${CLAUDE_PLUGIN_ROOT}/scripts/review.py"
 ## Arguments
 
 ```
-/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec] [--quick] [--dry-run] [--request-changes]
+/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history] [--quick] [--dry-run] [--request-changes]
 ```
 
 | Argument | Effet |
@@ -38,7 +39,7 @@ REVIEW="${CLAUDE_PLUGIN_ROOT}/scripts/review.py"
 | `url` / `numéro` / `branche` | PR ou MR à relire. Omis : PR ouverte de la branche courante. |
 | `--platform` | Force la plateforme. Sinon : `.claude/delivery-toolkit.json`, puis URL / remote `origin`, sinon `local`. |
 | `--base` | Branche cible du mode local (défaut : branche par défaut du remote). |
-| `--reviewers` | Force la liste des relecteurs (le principal est toujours inclus), sans tenir compte du diff ni de la configuration. `spec` est ignoré, avec un message, si aucune US n'est rattachée. |
+| `--reviewers` | Force la liste des relecteurs (le principal est toujours inclus), sans tenir compte du diff ni de la configuration. `spec` est ignoré, avec un message, si aucune US n'est rattachée ; `history`, si aucun commit récent ne touche les fichiers modifiés. |
 | `--quick` | Relecteur principal seul (plus la vérification). Une US rattachée est alors signalée comme non analysée. |
 | `--dry-run` | N'écrit rien sur la plateforme : rapport local + payloads natifs qui auraient été envoyés. |
 | `--request-changes` | Traduit un verdict `blocking` en statut natif « changements demandés ». Sans cette option, la review n'est **jamais** bloquante. |
@@ -56,7 +57,8 @@ python3 "$REVIEW" collect [--platform <p>] [--ref <url|numéro|branche>] [--base
 ```
 
 Le script détecte la plateforme, vérifie la CLI et son authentification, récupère la PR, calcule le diff en
-local, liste les CLAUDE.md à charger, les linters configurés et les risques de régression, et **choisit les
+local, liste les CLAUDE.md à charger, les linters configurés, les risques de régression et les changements
+récents sur les zones touchées (`recent_changes`), et **choisit les
 relecteurs** à lancer (`reviewers` : `name`, `agent`, `reason`, `output_file`). Il renvoie un JSON.
 
 - `ok: false` → afficher `error` à l'utilisateur et s'arrêter.
@@ -117,7 +119,8 @@ Si `error` commence par « Verdicts invalides », renvoyer la liste d'erreurs au
 python3 "$REVIEW" publish --work-dir <work_dir> [--dry-run] [--request-changes]
 ```
 
-Le script valide la review, ajoute les questions de régression, écarte les lignes hors diff vers la synthèse,
+Le script valide la review, ajoute les questions de régression (sauf là où un commentaire `history` couvre déjà
+les mêmes lignes), écarte les lignes hors diff vers la synthèse,
 plafonne les commentaires inline (en gardant les plus sévères), retire ceux déjà postés, puis :
 
 - **plateforme distante** : publie directement, sans confirmation préalable — une review inline et la synthèse

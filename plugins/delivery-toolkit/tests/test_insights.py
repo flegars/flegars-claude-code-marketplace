@@ -184,7 +184,8 @@ class ConfigTest(unittest.TestCase):
     def test_defaults_are_merged_per_section(self):
         config = self._load({"review": {"max_inline_comments": 5}, "insights": {"sensitive_paths": ["migrations/"]}})
         self.assertEqual(config["review"], {"regression_window_days": 14, "max_inline_comments": 5,
-                                            "reviewers": ["security", "tests", "spec"], "specialist_min_lines": 50})
+                                            "reviewers": ["security", "tests", "spec", "history"],
+                                            "specialist_min_lines": 50})
         self.assertEqual(config["insights"]["re_review_threshold_lines"], 30)
         self.assertEqual(DEFAULTS["review"]["max_inline_comments"], 15)
 

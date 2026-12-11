@@ -11,7 +11,7 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
   "review": {
     "regression_window_days": 14,
     "max_inline_comments": 15,
-    "reviewers": ["security", "tests", "spec"],
+    "reviewers": ["security", "tests", "spec", "history"],
     "specialist_min_lines": 50
   },
   "insights": {
@@ -49,9 +49,9 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
 
 | Clé | Défaut | Rôle |
 |---|---|---|
-| `regression_window_days` | `14` | Fenêtre de détection des correctifs récents. `0` désactive la détection. |
+| `regression_window_days` | `14` | Fenêtre de détection des correctifs et changements récents (questions de régression et `pr-history-reviewer`). `0` désactive la détection. |
 | `max_inline_comments` | `15` | Plafond de commentaires inline par exécution ; le surplus va dans la synthèse. |
-| `reviewers` | `["security", "tests", "spec"]` | Relecteurs spécialisés autorisés sur ce repo. Le relecteur principal est toujours lancé ; un spécialiste retiré de la liste n'est jamais lancé automatiquement (`--reviewers` reste possible). `[]` revient au relecteur principal seul. |
+| `reviewers` | `["security", "tests", "spec", "history"]` | Relecteurs spécialisés autorisés sur ce repo. Le relecteur principal est toujours lancé ; un spécialiste retiré de la liste n'est jamais lancé automatiquement (`--reviewers` reste possible). `[]` revient au relecteur principal seul. |
 | `specialist_min_lines` | `50` | Lignes modifiées (ajouts + suppressions) en dessous desquelles `pr-test-reviewer` n'est lancé que si un test est supprimé ou modifié. N'affecte ni la sécurité (déclenchée par le contenu du diff) ni la conformité à l'US. |
 
 ## `insights` — `/pull-request-insights`

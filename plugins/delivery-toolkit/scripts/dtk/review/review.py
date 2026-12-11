@@ -5,9 +5,10 @@ from .diff import FileDiff, locate
 
 SCHEMA = "delivery-toolkit/review@3"
 SEVERITIES = ("bloquant", "important", "suggestion", "question")
-CATEGORIES = ("rule", "duplication", "reuse", "interface", "security", "tests", "regression", "us_coverage",
-              "us_scope", "generic")
+CATEGORIES = ("rule", "duplication", "reuse", "interface", "security", "tests", "regression", "history",
+              "us_coverage", "us_scope", "generic")
 SIDES = ("RIGHT", "LEFT")
+_SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 
 
 class ReviewError(Exception):
@@ -47,7 +48,14 @@ def _validate_comment(index: int, comment: dict) -> list[str]:
         errors.append(f"{where}.rule_ref doit être null ou {{file, rule}}")
     if comment.get("category") == "rule" and rule_ref is None:
         errors.append(f"{where} est de catégorie rule mais ne cite aucune règle (rule_ref)")
+    if comment.get("category") == "history" and not any(_SHA.search(str(e)) for e in comment.get("evidence") or []):
+        errors.append(f"{where} est de catégorie history mais ne cite aucun commit (evidence)")
     return errors
+
+
+def _overlap(a: dict, b: dict) -> bool:
+    return (a["path"].lstrip("/"), a.get("side", "RIGHT")) == (b["path"].lstrip("/"), b.get("side", "RIGHT")) \
+        and a["line_start"] <= b["line_end"] and b["line_start"] <= a["line_end"]
 
 
 def _normalize(comment: dict) -> dict:
@@ -90,7 +98,7 @@ def _summary_defaults(raw_summary: dict) -> dict:
 
 
 def build_review(raw: dict, files: dict[str, FileDiff], extra_comments: list[dict], regression_risks: list[dict],
-                 existing_fingerprints: set[str], max_inline: int) -> dict:
+                 existing_fingerprints: set[str], max_inline: int, recent_changes: list[dict] | None = None) -> dict:
     if not isinstance(raw, dict):
         raise ReviewError("La review de l'agent doit être un objet JSON.")
     raw_comments = raw.get("comments") or []
@@ -98,6 +106,9 @@ def build_review(raw: dict, files: dict[str, FileDiff], extra_comments: list[dic
     errors += [e.replace("comments[", "extra[") for i, c in enumerate(extra_comments) for e in _validate_comment(i, c)]
     if errors:
         raise ReviewError("Review invalide :\n- " + "\n- ".join(errors))
+    # Une question automatique de régression n'apporte plus rien là où pr-history-reviewer a analysé le commit.
+    analyzed = [c for c in raw_comments if c.get("category") == "history"]
+    extra_comments = [c for c in extra_comments if not any(_overlap(c, h) for h in analyzed)]
 
     seen: set[str] = set()
     candidates, not_postable, already_posted = [], [], []
@@ -127,6 +138,7 @@ def build_review(raw: dict, files: dict[str, FileDiff], extra_comments: list[dic
         "counts": counts,
         "already_posted": len(already_posted),
         "regression_risks": regression_risks,
+        "recent_changes": list(recent_changes or []),
         "not_postable_inline": not_postable,
     })
     return {

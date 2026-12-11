@@ -9,8 +9,9 @@ AGENTS = {
     "security": "pr-security-reviewer",
     "tests": "pr-test-reviewer",
     "spec": "pr-spec-reviewer",
+    "history": "pr-history-reviewer",
 }
-SPECIALISTS = ("security", "tests", "spec")
+SPECIALISTS = ("security", "tests", "spec", "history")
 
 CONFIG_EXTENSIONS = {".yaml", ".yml", ".xml", ".neon", ".toml", ".ini", ".conf"}
 CODE_EXTENSIONS = {".php", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".py", ".go", ".rb", ".java",
@@ -91,11 +92,26 @@ def _tests_reason(files: dict[str, FileDiff], size: int, min_lines: int) -> str 
     return None
 
 
+def _has_material(name: str, context: dict) -> bool:
+    if name == "spec":
+        return bool(context.get("linked_items"))
+    if name == "history":
+        return bool(context.get("recent_changes"))
+    return True
+
+
+def _history_reason(recent: list[dict]) -> str:
+    overlaps = {zone["overlap"] for change in recent for zone in change["zones"]}
+    where = "lignes remplacées" if "replaced" in overlaps else "zones voisines" if "nearby" in overlaps \
+        else "mêmes fichiers"
+    return f"{len(recent)} commit(s) récent(s) sur les {where}"
+
+
 def select(files: dict[str, FileDiff], context: dict, config: dict, forced: list[str] | None = None) -> list[dict]:
     if forced is not None:
-        # pr-spec-reviewer n'a rien à relire sans US rattachée : le lancer ferait échouer la fusion.
+        # pr-spec-reviewer sans US rattachée, ou pr-history-reviewer sans changement récent, n'aurait rien à relire.
         names = ["core", *[name for name in SPECIALISTS
-                           if name in forced and (name != "spec" or context.get("linked_items"))]]
+                           if name in forced and _has_material(name, context)]]
         return [{"name": name, "agent": AGENTS[name], "reason": "demandé explicitement"} for name in names]
 
     review = config["review"]
@@ -112,4 +128,6 @@ def select(files: dict[str, FileDiff], context: dict, config: dict, forced: list
         reason = _tests_reason(files, size, review["specialist_min_lines"])
         if reason:
             reasons["tests"] = reason
+    if "history" in enabled and context.get("recent_changes"):
+        reasons["history"] = _history_reason(context["recent_changes"])
     return [{"name": name, "agent": AGENTS[name], "reason": reasons[name]} for name in AGENTS if name in reasons]

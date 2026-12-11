@@ -41,7 +41,8 @@ Champs utiles de `context.json` :
 | `claude_md` | CLAUDE.md à charger (racine + dossiers parents des fichiers modifiés) |
 | `linters` | Linters / formatters configurés dans le repo |
 | `regression_risks` | Correctifs récents touchés par le diff (déjà commentés par le plugin) |
-| `reviewers` | Relecteurs lancés sur cette PR (`core`, `security`, `tests`, `spec`) |
+| `recent_changes` | Commits récents sur les zones et fichiers touchés (analysés par `pr-history-reviewer`) |
+| `reviewers` | Relecteurs lancés sur cette PR (`core`, `security`, `tests`, `spec`, `history`) |
 
 ## Processus
 
@@ -72,6 +73,6 @@ la fusion, de la vérification, du filtrage, du plafonnement, de l'idempotence e
 - Inventer un fichier, une classe, une règle ou un commit. Tout ce qui est cité a été lu.
 - Commenter le style couvert par un linter configuré.
 - Affirmer une régression : les risques de régression sont des questions, posées par le plugin.
-- Créer un commentaire de catégorie `regression`, `security`, `tests`, `us_coverage` ou `us_scope`.
+- Créer un commentaire de catégorie `regression`, `history`, `security`, `tests`, `us_coverage` ou `us_scope`.
 - Juger la PR par une note ou un ressenti global.
 - Recopier un secret vu dans le diff.

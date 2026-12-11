@@ -87,6 +87,20 @@ def _verification_section(summary: dict) -> list[str]:
     return lines + [""]
 
 
+_OVERLAP_LABELS = {"replaced": "lignes remplacées", "nearby": "zone voisine", "same_file": "même fichier"}
+
+
+def _recent_changes_section(recent: list[dict]) -> list[str]:
+    if not recent:
+        return []
+    lines = ["", "### Changements récents examinés", ""]
+    for change in recent:
+        origin = change["commit"][:7] + (f" ({change['ref']})" if change.get("ref") else "")
+        zones = ", ".join(sorted({f"`{z['path']}` ({_OVERLAP_LABELS[z['overlap']]})" for z in change["zones"]}))
+        lines.append(f"- {origin} — {change['kind']}, {age_label(change['age_days'])} : « {change['subject']} » — {zones}")
+    return lines
+
+
 def summary_body(review: dict) -> str:
     summary = review["summary"]
     counts = summary["counts"]
@@ -111,6 +125,7 @@ def summary_body(review: dict) -> str:
                          f"« {risk['subject']} »")
     else:
         lines.append("_Aucun correctif récent touché par la PR._")
+    lines += _recent_changes_section(summary.get("recent_changes") or [])
     not_postable = summary["not_postable_inline"]
     lines += ["", "### Remarques non postées en inline", ""]
     if not_postable:

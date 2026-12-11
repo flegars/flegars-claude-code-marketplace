@@ -7,7 +7,7 @@ des adaptateurs.
 Enchaînement des fichiers dans le dossier de travail :
 
 ```
-agent-review.<relecteur>.json   (un par relecteur : core, security, tests, spec)
+agent-review.<relecteur>.json   (un par relecteur : core, security, tests, spec, history)
         │  review.py merge
         ▼
 candidates.json                 (fusion + dédoublonnage, un id par candidat)
@@ -66,7 +66,7 @@ review.json                     (format final, publié)
 | `line_start`, `line_end` | entiers ≥ 1 | Numéros de ligne **de la version visée par `side`**. `line_start = line_end` pour une seule ligne. Une plage doit rester dans **un seul hunk**. |
 | `side` | `RIGHT` \| `LEFT` | `RIGHT` = nouvelle version (cas normal). `LEFT` = ligne supprimée, numérotée dans l'ancienne version. |
 | `severity` | `bloquant` \| `important` \| `suggestion` \| `question` | Voir l'échelle ci-dessous. |
-| `category` | `rule` \| `duplication` \| `reuse` \| `interface` \| `security` \| `tests` \| `us_coverage` \| `us_scope` \| `generic` | Limitée à celles de l'axe du relecteur (`axes/<relecteur>.md`). `regression` est réservé au script de détection : ne pas l'utiliser. |
+| `category` | `rule` \| `duplication` \| `reuse` \| `interface` \| `security` \| `tests` \| `history` \| `us_coverage` \| `us_scope` \| `generic` | Limitée à celles de l'axe du relecteur (`axes/<relecteur>.md`). `regression` est réservé au script de détection : ne pas l'utiliser. Un commentaire `history` cite au moins un SHA de commit dans `evidence`. |
 | `body.problem` | texte | Le problème, en une ou deux phrases. |
 | `body.justification` | texte | Règle CLAUDE.md, fichier existant ou commit cité. Jamais « bonne pratique » sans source. |
 | `body.proposal` | texte | Proposition concrète, idéalement un snippet prêt à coller. |
@@ -135,7 +135,8 @@ Sans `verdicts.json` (aucun candidat à vérifier), tout est gardé.
 
 Le script `review.py publish` complète la review de l'agent et produit le format final :
 
-- ajoute les commentaires `question` de détection de régression ;
+- ajoute les commentaires `question` de détection de régression, sauf ceux qui recouvrent un commentaire
+  `history` ;
 - calcule une empreinte (`fingerprint`) par commentaire : chemin + lignes + côté + catégorie ;
 - envoie dans la synthèse (`summary.not_postable_inline`) tout commentaire hors des hunks du diff
   (`reason: out_of_diff`) ou au-delà du plafond (`reason: over_cap`), en gardant les plus sévères en inline ;
@@ -156,6 +157,7 @@ Le script `review.py publish` complète la review de l'agent et produit le forma
     "counts": { "bloquant": 0, "important": 1, "suggestion": 0, "question": 1 },
     "already_posted": 0,
     "regression_risks": [{ "path": "…", "line": 10, "side": "RIGHT", "commit": "…", "subject": "…", "ref": "PR #456", "age_days": 2 }],
+    "recent_changes": [{ "commit": "…", "subject": "…", "ref": "PR #451", "kind": "feat", "age_days": 4, "zones": [{ "path": "…", "base_lines": [12, 18], "overlap": "replaced | nearby | same_file" }], "other_files": ["…"] }],
     "not_postable_inline": [{ "reason": "out_of_diff | over_cap", "comment": { "...": "..." } }]
   }
 }
@@ -182,6 +184,7 @@ Références : `src/Shared/Money/Rounding.php:12`
 Un seul par PR, mis à jour à chaque exécution. Il contient : l'US détectée (ou son absence) avec les critères
 non couverts et les modifications hors périmètre, les CLAUDE.md chargés (ou leur absence), les relecteurs lancés
 avec le bilan de la vérification, le nombre de problèmes par sévérité et le verdict, les risques de régression,
+les changements récents examinés,
 les remarques non postables en inline (avec `fichier:ligne`) et les notes.
 
 Les commentaires abaissés ou écartés à la vérification ne sont **pas** publiés sur la PR : ils figurent dans la
