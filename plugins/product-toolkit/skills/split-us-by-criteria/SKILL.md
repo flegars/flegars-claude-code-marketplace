@@ -9,7 +9,7 @@ argument-hint: "[url/id work item ADO | url PR ou issue GitHub | chemin US.md]"
 
 Orchestre le découpage d'une **User Story déjà rédigée** en plusieurs tasks atomiques et actionnables, puis **propose systématiquement** de créer ces tasks dans Azure DevOps en les rattachant à l'US parente.
 
-C'est l'étape qui suit la rédaction (`/write-us-from-code`, `/write-us-from-brief`) : on part d'une US validée et on produit le plan de travail exécutable. Chaque task suit la structure figée définie dans :
+C'est l'étape qui suit la rédaction (`/write-ticket-from-code`, `/write-ticket-from-brief`) : on part d'une US validée et on produit le plan de travail exécutable. Chaque task suit la structure figée définie dans :
 `${CLAUDE_PLUGIN_ROOT}/skills/split-us-by-criteria/references/task-template.md`
 
 > ℹ️ Ce découpage est **fonctionnel** : chaque task livre une part des critères d'acceptance de l'US. Pour un découpage **technique par couche** (back, front, infra, data, QA) d'une US ou d'une spec libre, utiliser `/split-spec-by-layer`.
@@ -146,7 +146,7 @@ Une fois le découpage validé, **toujours** demander via `AskUserQuestion` :
 
 ### Si fichier local demandé
 
-- Slug : extrait du titre de l'US `[Domaine] …` en kebab-case ASCII (même convention que `write-us-from-code`).
+- Slug : extrait du titre de l'US `[Domaine] …` en kebab-case ASCII (même convention que `write-ticket-from-code`).
 - `Write` le découpage dans `docs/user-stories/US-<slug>-tasks.md` (créer `docs/user-stories/` si absent).
 - Afficher le chemin créé et proposer (sans agir) de commiter via le skill `git-workflow`.
 
