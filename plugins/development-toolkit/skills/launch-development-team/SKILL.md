@@ -56,7 +56,7 @@ n'ouvre pas de PR.
 ## Phase 1 — Cadrage
 
 1. **Récupérer le besoin** depuis `$ARGUMENTS` : texte libre, chemin d'une US (ex. produite par
-   `/product-toolkit:write-us-from-code`), ou issue GitHub (`gh issue view <n> --comments`). Sans argument,
+   `/product-toolkit:write-ticket-from-code`), ou issue GitHub (`gh issue view <n> --comments`). Sans argument,
    demander via `AskUserQuestion` : **« Quelle feature développer ? »**
 2. **Reformuler** en 3 à 5 lignes : objectif métier, acteurs, comportement attendu.
 3. **Critères d'acceptance** : reprendre ceux de l'US, ou les rédiger, numérotés `CA-1`, `CA-2`… —
