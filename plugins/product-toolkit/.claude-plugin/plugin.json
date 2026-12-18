@@ -1,11 +1,11 @@
 {
   "name": "product-toolkit",
-  "description": "Boîte à outils produit, de la spec au plan de travail : User Stories standardisées (depuis la codebase ou un brief externe), découpage fonctionnel d'une US par critère d'acceptance avec enregistrement Azure DevOps et découpage technique en tasks par couche (back, front, infra, data, QA)",
-  "version": "2.0.0",
+  "description": "Boîte à outils produit, de la spec au plan de travail : tickets standardisés — User Story, bug ou task — rédigés depuis la codebase ou un brief externe et challengés par un agent contradicteur, découpage fonctionnel d'une US par critère d'acceptance avec enregistrement Azure DevOps et découpage technique en tasks par couche (back, front, infra, data, QA)",
+  "version": "3.0.0",
   "author": {
     "name": "Florian Legars",
     "email": "legars.florian@gmail.com"
   },
   "license": "MIT",
-  "keywords": ["specification", "user-story", "spec", "codebase", "brief", "mockup", "product-owner", "documentation", "task", "breakdown", "technical-tasks", "layer", "azure-devops", "github", "acceptance-criteria"]
+  "keywords": ["specification", "user-story", "spec", "codebase", "brief", "mockup", "product-owner", "documentation", "task", "breakdown", "technical-tasks", "layer", "azure-devops", "github", "acceptance-criteria", "ticket", "bug", "challenge"]
 }

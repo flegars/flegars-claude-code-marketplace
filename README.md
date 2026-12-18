@@ -26,33 +26,37 @@ Puis installer un plugin :
 
 ### [`product-toolkit`](./plugins/product-toolkit)
 
-> Boîte à outils produit, de la spec au plan de travail : User Stories standardisées (depuis la codebase **ou** un brief externe), découpage fonctionnel d'une US par critère d'acceptance enregistrable dans Azure DevOps, et découpage technique en tasks par couche (back, front, infra, data, QA).
+> Boîte à outils produit, de la spec au plan de travail : tickets standardisés — User Story, bug ou task — rédigés depuis la codebase **ou** un brief externe et challengés par un agent contradicteur, découpage fonctionnel d'une US par critère d'acceptance enregistrable dans Azure DevOps, et découpage technique en tasks par couche (back, front, infra, data, QA).
 
-> ⚠️ **Migration** — Ce plugin regroupe les anciens plugins `spec-writer` (lui-même ex-`us-writer`) et `us-developer` (noms de skills et d'agents inchangés). Les désinstaller (`/plugin uninstall spec-writer@flegars-perso-marketplace`, `/plugin uninstall us-developer@flegars-perso-marketplace`), puis `/plugin install product-toolkit@flegars-perso-marketplace`. Les commandes complètes sont préfixées : `/product-toolkit:write-us-from-code`, `/product-toolkit:split-us-by-criteria`, etc.
+> ⚠️ **Migration** — Ce plugin regroupe les anciens plugins `spec-writer` (lui-même ex-`us-writer`) et `us-developer` (noms de skills et d'agents inchangés lors du regroupement). Les désinstaller (`/plugin uninstall spec-writer@flegars-perso-marketplace`, `/plugin uninstall us-developer@flegars-perso-marketplace`), puis `/plugin install product-toolkit@flegars-perso-marketplace`. Les commandes complètes sont préfixées : `/product-toolkit:write-ticket-from-code`, `/product-toolkit:split-us-by-criteria`, etc.
 
 > ⚠️ **v2.0.0** — Le skill `/develop-us` et ses agents `us-analyst` / `us-reviewer` ont été retirés du plugin.
 
-**À quoi ça sert** — Couvrir le cycle produit de bout en bout : transformer un besoin en User Story complète et exhaustive (toujours structurée selon la **même** grille figée), puis la décomposer en plan de travail (fonctionnellement ou par couche technique). Quatre points d'entrée selon l'étape :
+> ⚠️ **v3.0.0 — renommage.** Les skills de rédaction ne produisent plus seulement des US : `/write-us-from-code` devient `/write-ticket-from-code`, `/write-us-from-brief` devient `/write-ticket-from-brief`, et leurs agents `us-writer` / `us-drafter` deviennent `ticket-writer` / `ticket-drafter`. Les anciens noms ne sont plus reconnus.
 
-- **Avec le code** (`/write-us-from-code`) — Rédiger l'US ancrée dans la codebase courante : forward US (feature à venir) ou reverse US (documenter une feature déjà implémentée).
-- **Sans le code** (`/write-us-from-brief`) — Rédiger l'US à partir d'un brief externe (recueil de besoin, maquette, fichier, doc). Pensé pour **Claude cowork** ou le cadrage amont, quand aucun repo n'est monté.
+**À quoi ça sert** — Couvrir le cycle produit de bout en bout : transformer un besoin, un défaut ou un travail technique en ticket complet — User Story, bug ou task, chacun structuré selon **sa** grille figée et challengé avant livraison —, puis le décomposer en plan de travail (fonctionnellement ou par couche technique). Quatre points d'entrée selon l'étape :
+
+- **Avec le code** (`/write-ticket-from-code`) — Rédiger une US (forward ou reverse), un bug (localisé dans le code, cause probable, occurrences sœurs) ou une task, ancré dans la codebase courante.
+- **Sans le code** (`/write-ticket-from-brief`) — Rédiger une US, un bug ou une task à partir d'un brief externe (recueil de besoin, signalement du support, maquette, fichier, doc). Pensé pour **Claude cowork** ou le cadrage amont, quand aucun repo n'est monté.
 - **Découpage fonctionnel** (`/split-us-by-criteria`) — Décomposer une US déjà rédigée en tasks atomiques rattachées à ses critères d'acceptance, et **proposer systématiquement de les créer dans Azure DevOps**, rattachées à l'US parente.
 - **Découpage technique** (`/split-spec-by-layer`) — Décomposer une US **ou une spec libre** (spec technique, brief, epic) en tasks **par couche** (`BACK`, `FRONT`, `INFRA`, `DATA`, `QA`), articulées entre elles par des contrats d'interface explicites.
 
-Chaque artefact suit un template figé — US, task fonctionnelle, task technique — pour garantir cohérence et exhaustivité d'un artefact à l'autre.
+Chaque artefact suit un template figé — US, bug, task (autonome ou issue d'un découpage fonctionnel), task technique — pour garantir cohérence et exhaustivité d'un artefact à l'autre.
 
 **Ce que ça apporte :**
 
-- **Slash command `/write-us-from-code`** — US ancrée dans le code. Flow en 4 phases :
-  1. **Cadrage** — Reformulation du besoin et choix forward / reverse US
-  2. **Exploration codebase** — Identification des fichiers, endpoints, entités et events concernés
-  3. **Rédaction** — Délégation à l'agent `us-writer` avec le contexte collecté
-  4. **Sortie** — Écriture dans `docs/user-stories/US-<domaine>-<slug>.md`, rendu inline, ou les deux
-- **Slash command `/write-us-from-brief`** — US à partir d'un brief, **sans accès à la codebase**. Flow en 4 phases :
-  1. **Cadrage** — Reformulation du besoin (pas de forward / reverse : toujours prospectif)
-  2. **Acquisition & lecture des sources** — Texte collé inline, description de maquette / UI, fichier local (`.md` / `.txt` / `.pdf`), URL de doc externe (Notion, Confluence…) récupérée via `WebFetch`, ou une **ancienne US à mettre à jour** (réécrite intégralement au format figé). Argument passé au slash command (`$ARGUMENTS`) auto-détecté : chemin / URL / texte
-  3. **Rédaction** — Délégation à l'agent `us-drafter` avec la synthèse des sources
-  4. **Sortie** — Écriture dans `docs/user-stories/US-<domaine>-<slug>.md`, rendu inline (défaut en cowork), ou les deux
+- **Slash command `/write-ticket-from-code`** — US, bug ou task ancré dans le code. Flow en 5 phases :
+  1. **Cadrage** — Type de ticket (déduit de l'argument ou demandé), reformulation du besoin ; choix forward / reverse pour une US, recueil de l'environnement et des preuves pour un bug, ticket parent éventuel pour une task
+  2. **Exploration codebase** — Identification des fichiers, endpoints, entités et events concernés ; pour un bug, chemin d'exécution jusqu'à l'endroit où l'état invalide est produit (sans rien corriger)
+  3. **Rédaction** — Délégation à l'agent `ticket-writer` avec le contexte collecté
+  4. **Challenge** — Relecture par l'agent `ticket-challenger`, correction des objections bloquantes par le rédacteur (deux tours au maximum, puis arbitrage de l'utilisateur)
+  5. **Sortie** — Écriture dans `docs/user-stories/US-…`, `docs/bugs/BUG-…` ou `docs/tasks/TASK-<domaine>-<slug>.md`, rendu inline, ou les deux
+- **Slash command `/write-ticket-from-brief`** — US, bug ou task à partir d'un brief, **sans accès à la codebase**. Flow en 5 phases :
+  1. **Cadrage** — Type de ticket et reformulation du besoin (pas de forward / reverse : une US est toujours prospective)
+  2. **Acquisition & lecture des sources** — Texte collé inline (recueil de besoin, signalement du support), description de maquette / UI, fichier local (`.md` / `.txt` / `.pdf`), URL de doc externe (Notion, Confluence…) récupérée via `WebFetch`, ou un **ancien ticket à mettre à jour** (réécrit intégralement au format figé). Argument passé au slash command (`$ARGUMENTS`) auto-détecté : chemin / URL / texte
+  3. **Rédaction** — Délégation à l'agent `ticket-drafter` avec la synthèse des sources
+  4. **Challenge** — Relecture par l'agent `ticket-challenger`, confrontée aux seules sources fournies
+  5. **Sortie** — Écriture sous `docs/` selon le type, rendu inline (défaut en cowork), ou les deux
 - **Slash command `/split-us-by-criteria`** — Découpe fonctionnellement une US **déjà rédigée** en tasks, puis propose systématiquement de les enregistrer dans Azure DevOps. Flow en 4 phases :
   1. **Acquisition & cadrage** — Récupération de l'US depuis un work item Azure DevOps (`az boards work-item show`), une PR / issue GitHub (`gh`), ou un fichier `.md` local (fallback) ; choix du mode de découpage (fonctionnel pur / ancré codebase)
   2. **Découpage** — Délégation à l'agent `criteria-splitter` qui produit une liste ordonnée de tasks
@@ -63,15 +67,18 @@ Chaque artefact suit un template figé — US, task fonctionnelle, task techniqu
   2. **Découpage** — Délégation à l'agent `layer-splitter`
   3. **Validation** — Tableau récapitulatif, ordre d'implémentation, matrice de couverture et totaux par couche ; ajustements (fusionner, scinder, changer de couche, ré-estimer, revoir un contrat)
   4. **Sortie** — Rendu inline, fichier `docs/specs/<slug>-tech-tasks.md` (jamais d'écrasement silencieux), ou les deux
-- **Agent `us-writer`** — Product Owner senior virtuel qui **lit la codebase** avant d'écrire (jamais de comportement supposé), suit à la lettre le template, marque toute hypothèse `[HYPOTHÈSE]` et liste les questions ouvertes.
-- **Agent `us-drafter`** — Le pendant « sans code » : même rigueur, mais rédige à partir des seules sources fournies. Ne présume jamais d'un comportement système que le brief n'affirme pas ; le moindre trou du brief devient une question ouverte plutôt qu'une invention.
+- **Agent `ticket-writer`** — Product Owner senior virtuel qui **lit la codebase** avant d'écrire (jamais de comportement supposé), suit à la lettre le template du type de ticket, marque toute hypothèse `[HYPOTHÈSE]` et liste les questions ouvertes. Pour un bug, décrit le défaut et sa cause probable sans le corriger.
+- **Agent `ticket-drafter`** — Le pendant « sans code » : même rigueur, mais rédige à partir des seules sources fournies. Ne présume jamais d'un comportement système que le brief n'affirme pas ; le moindre trou du brief devient une question ouverte plutôt qu'une invention.
+- **Agent `ticket-challenger`** — Contradicteur en lecture seule qui lit le ticket comme le développeur, le testeur et le PO qui devront s'en servir : bon type de ticket, conformité au template, ambiguïtés, critères non testables, cas oubliés, hypothèses présentées comme des faits, incohérences internes, atomicité. En mode codebase, ouvre chaque `fichier:ligne` cité pour vérifier qu'il dit ce que le ticket affirme. Rend un verdict `PRÊT` / `À RETRAVAILLER` et des objections `BLOQUANT` / `SUGGESTION`, chacune avec citation et proposition.
 - **Agent `criteria-splitter`** — Découpe une US validée en tasks atomiques : couverture intégrale des critères d'acceptance (aucun critère orphelin), dépendances et ordre d'implémentation explicites, estimation par task, et mapping vers les fichiers du code en mode ancré codebase.
 - **Agent `layer-splitter`** — Lead technique full-stack virtuel : une seule couche par task, contrats d'interface (API, event, schéma, configuration) définis une seule fois dans la task productrice et référencés par les consommatrices, ordre `DATA → BACK → FRONT` avec `INFRA` en parallèle et `QA` en dernier, stack réelle détectée en mode ancré codebase (jamais de chemin inventé).
 - **Template d'US figé (partagé par les deux commandes de rédaction)** — Structure imposée : Titre `[Domaine] Verbe + Complément` / Description En tant que… / Contexte & Règles métier (avec, selon l'origine, un sous-bloc « Comportement actuel observé dans la codebase » **ou** « Sources analysées ») / Critères d'acceptance Gherkin (nominal + alternatifs + erreurs + bords) / Spécifications techniques / Maquettes / Dépendances / Scope IN-OUT / Estimation en story points / Questions ouvertes.
+- **Template de bug figé (partagé par les deux commandes de rédaction)** — Structure imposée : Titre `[Domaine] Symptôme + condition` / Constat / Environnement / Étapes de reproduction (avec reproductibilité) / Résultat observé / Résultat attendu (avec la source de la règle) / Impact & sévérité (`Bloquant` / `Majeur` / `Mineur` / `Cosmétique`, définis) / Preuves / Analyse (« Localisation dans la codebase » **ou** « Sources analysées ») / Critères d'acceptance du correctif en Gherkin (reproduction + non-régression) / Périmètre du correctif / Estimation / Questions ouvertes.
 - **Template de task fonctionnelle figé** — Structure imposée pour chaque task issue du découpage : Titre `[Domaine] Verbe court` / Description / Definition of Done (checklist) / Critères d'acceptance couverts / Fichiers concernés (mode ancré codebase) / Dépendances / Estimation.
+- **Template de task autonome** — Une task rédigée directement reprend **le bloc de task du template fonctionnel**, par référence et sans copie, pour garder une seule définition de la task dans le plugin. Seules adaptations : pas de numéro, une section Contexte en tête, un ticket parent optionnel, des Questions ouvertes en fin.
 - **Template de task technique figé** — Référentiel **fermé** de 5 couches (`BACK` / `FRONT` / `INFRA` / `DATA` / `QA`) avec règles de frontière (tests unitaires dans la couche de dev, migration en `DATA`, déclaration de flag en `INFRA`…) et **socle de Definition of Done par couche**. En-tête imposé : source / stack / exigences recensées (Gherkin ou `EX-XX`) / tableau récapitulatif / ordre et lots parallélisables / matrice de couverture / totaux. Bloc de task imposé : Titre `[COUCHE][Domaine] Verbe + complément` / Objectif & périmètre IN-OUT / Exigences couvertes / Contrat d'interface / Détails d'implémentation / Definition of Done (socle + spécifique) / Dépendances / Estimation / Risques.
 
-**Quand l'utiliser** — `/write-us-from-code` avant de démarrer une feature sur un repo existant, ou pour rattraper la doc d'une feature en place. `/write-us-from-brief` en amont (PO/PM sans code sous la main), en Claude cowork, ou pour formaliser une maquette / un compte-rendu de réunion en spec. `/split-us-by-criteria` une fois l'US validée, pour la transformer en plan de travail fonctionnel et créer les tasks dans Azure DevOps. `/split-spec-by-layer` pour préparer la répartition entre développeurs back, front, data, ops et QA, à partir d'une US ou d'une spec technique.
+**Quand l'utiliser** — `/write-ticket-from-code` avant de démarrer une feature sur un repo existant, pour rattraper la doc d'une feature en place, pour transformer un bug constaté en ticket localisé dans le code, ou pour cadrer une task technique. `/write-ticket-from-brief` en amont (PO/PM sans code sous la main), en Claude cowork, pour formaliser une maquette / un compte-rendu de réunion en spec, ou pour mettre en forme un signalement du support. `/split-us-by-criteria` une fois l'US validée, pour la transformer en plan de travail fonctionnel et créer les tasks dans Azure DevOps. `/split-spec-by-layer` pour préparer la répartition entre développeurs back, front, data, ops et QA, à partir d'une US ou d'une spec technique.
 
 ### [`delivery-toolkit`](./plugins/delivery-toolkit)
 
@@ -343,17 +350,20 @@ flegars-claude-code-marketplace/
 │   │   ├── .claude-plugin/
 │   │   │   └── plugin.json
 │   │   ├── agents/
-│   │   │   ├── us-writer.md          # US ancrée dans le code
-│   │   │   ├── us-drafter.md         # US à partir d'un brief (sans code)
+│   │   │   ├── ticket-writer.md      # US, bug ou task ancré dans le code
+│   │   │   ├── ticket-drafter.md     # US, bug ou task à partir d'un brief (sans code)
+│   │   │   ├── ticket-challenger.md  # contradicteur des tickets rédigés
 │   │   │   ├── criteria-splitter.md  # découpage fonctionnel d'une US par critère
 │   │   │   └── layer-splitter.md     # découpage technique par couche
 │   │   └── skills/
-│   │       ├── write-us-from-code/
+│   │       ├── write-ticket-from-code/
 │   │       │   ├── SKILL.md
 │   │       │   ├── metadata.json
-│   │       │   └── references/
-│   │       │       └── us-template.md   # template d'US figé partagé par les deux skills de rédaction
-│   │       ├── write-us-from-brief/
+│   │       │   └── references/          # templates partagés par les deux skills de rédaction
+│   │       │       ├── us-template.md
+│   │       │       ├── bug-template.md
+│   │       │       └── standalone-task-template.md   # reprend le bloc de task de split-us-by-criteria
+│   │       ├── write-ticket-from-brief/
 │   │       │   ├── SKILL.md
 │   │       │   └── metadata.json
 │   │       ├── split-us-by-criteria/

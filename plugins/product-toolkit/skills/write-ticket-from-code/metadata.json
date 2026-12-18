@@ -1,0 +1,13 @@
+{
+  "name": "write-ticket-from-code",
+  "displayName": "Write Ticket From Code",
+  "description": "Rédige un ticket standardisé (User Story, bug ou task) à partir de l'analyse de la codebase courante, challengé par un agent contradicteur avant livraison",
+  "version": "0.2.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": ["user-story", "spec", "codebase", "product-owner", "documentation", "bug", "task", "challenge"],
+  "category": "Productivity",
+  "updatedAt": "2026-12-18"
+}
