@@ -1,0 +1,13 @@
+{
+  "name": "write-ticket-from-brief",
+  "displayName": "Write Ticket From Brief",
+  "description": "Rédige un ticket standardisé (User Story, bug ou task) à partir d'un brief externe (recueil de besoin, signalement, maquette, fichier, URL), sans accès à la codebase, challengé par un agent contradicteur avant livraison",
+  "version": "0.2.0",
+  "author": {
+    "name": "Florian Legars",
+    "email": "legars.florian@gmail.com"
+  },
+  "tags": ["user-story", "spec", "brief", "mockup", "product-owner", "documentation", "cowork", "bug", "task", "challenge"],
+  "category": "Productivity",
+  "updatedAt": "2026-12-18"
+}
