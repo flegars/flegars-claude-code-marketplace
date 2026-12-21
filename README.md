@@ -90,7 +90,7 @@ Chaque artefact suit un template figé — US, bug, task (autonome ou issue d'un
 
 - **Committer** — `/create-commit` : une branche de travail nommée selon la convention du projet si on est sur `main` / `develop`, puis un ou plusieurs commits découpés selon la taille et la cohérence du diff.
 - **Ouvrir** — `/create-pull-request` : la PR de la branche courante, avec un titre et une description aux conventions du repo, qui rappellent les issues évoquées pendant le développement.
-- **Relire** — `/review-pull-request` : une équipe de relecteurs choisis selon le diff, chaque commentaire vérifié avant publication, puis des problèmes concrets en inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
+- **Relire** — `/review-pull-request` : une équipe de relecteurs choisis selon le diff (sécurité, tests, migrations de schéma, US, historique récent), chaque commentaire vérifié avant publication, puis des problèmes concrets en inline, une synthèse unique, aucune note et aucune approbation — sur GitHub, Azure DevOps, GitLab ou en local.
 - **Faire le point** — `/pull-request-insights` : tout ce qu'il faut savoir d'une PR avant de la merger, et si une approbation obtenue reste valable après les derniers commits.
 - **Suivre la mise en production** — `/deployment-status` : dans quels environnements le changement est arrivé, et comment ils se portent depuis.
 
@@ -109,7 +109,7 @@ Chaque artefact suit un template figé — US, bug, task (autonome ou issue d'un
 - **Issues rappelées** — toute issue, US, work item ou ticket mentionné dans les commits, le nom de branche ou la conversation est cité dans la description : `#12`, `owner/repo#12`, `GH-12`, URL d'issue, `AB#42`, `US5525`, clés `FS-4567` / Jira. Titre et état vérifiés sur la plateforme ; une PR citée par erreur comme issue est reconnue. Mot-clé de clôture (`Closes #12`) seulement si la PR résout l'issue et cible la branche par défaut ; work items Azure DevOps liés nativement.
 - **Sûr** — refuse une PR déjà ouverte pour la branche, pousse la branche si elle est absente ou en retard sur `origin` mais **jamais en force**, refuse de créer si de nouveaux commits sont apparus depuis la rédaction, montre un aperçu avant de créer (`--yes` pour s'en passer), draft par défaut, `--dry-run` pour voir la commande native sans rien envoyer.
 
-#### Review de code — `/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history] [--quick] [--dry-run] [--request-changes]`
+#### Review de code — `/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history,migration] [--quick] [--dry-run] [--request-changes]`
 
 - **Flow en 5 phases** :
   1. **Collecte** — détection de la plateforme, vérification de la CLI, récupération de la PR, diff calculé localement, `CLAUDE.md` à appliquer, linters configurés, risques de régression, commits récents sur les zones touchées, **choix des relecteurs** selon le diff (par script, motif affiché)
@@ -126,6 +126,7 @@ Chaque artefact suit un template figé — US, bug, task (autonome ou issue d'un
   | `pr-test-reviewer` | comportements sans test, tests supprimés / ignorés / affaiblis, tests qui ne prouvent rien — tests proposés dans les conventions du repo | test touché, ou ≥ `review.specialist_min_lines` lignes de production modifiées |
   | `pr-spec-reviewer` | critères d'acceptation non couverts, modifications hors périmètre | US / issue rattachée |
   | `pr-history-reviewer` (opus) | cohérence avec l'historique récent : annulation d'un changement récent, contournement d'une règle tout juste posée, motif retiré réintroduit, propagation incomplète, contrat périmé, comportement fraîchement changé modifié sans l'annoncer — chaque commentaire cite le commit lu | commit récent (fenêtre `review.regression_window_days`) sur les lignes, les hunks ou les fichiers touchés |
+  | `pr-migration-reviewer` | migrations de schéma, quel que soit le framework : verrous sur les grosses tables selon le moteur et sa version, expand/contract, perte de données, réversibilité, cohérence migration / modèle — un verrou fondé sur une taille estimée ou un moteur introuvable reste une `question` | migration ou SQL de schéma dans le diff, ou mapping de modèle modifié sans migration |
 
   `--quick` ne lance que le relecteur principal ; `--reviewers` force la liste ; `review.reviewers` désactive un spécialiste par repo.
 - **Vérification indépendante** — preuves citées relues, cas déjà géré cherché, sévérité recalibrée, doublons arbitrés. Les commentaires abaissés ou écartés n'atteignent jamais la PR ; ils sont listés avec leur motif dans le rapport local et en `--dry-run`.
@@ -176,7 +177,8 @@ GitHub, lecture seule.
 ```json
 {
   "platform": "github",
-  "review":   { "regression_window_days": 14, "max_inline_comments": 15 },
+  "review":   { "regression_window_days": 14, "max_inline_comments": 15,
+                "migration": { "database": "postgresql 15", "large_tables": ["audit_log"] } },
   "insights": { "sensitive_paths": ["migrations/"], "re_review_threshold_lines": 30 },
   "pull_request": { "draft": true },
   "commit": { "split_threshold_lines": 200, "split_threshold_files": 10 },
@@ -386,6 +388,7 @@ flegars-claude-code-marketplace/
 │   │   │   ├── pr-test-reviewer.md     # relecteur tests
 │   │   │   ├── pr-spec-reviewer.md     # relecteur conformité à l'US
 │   │   │   ├── pr-history-reviewer.md  # relecteur cohérence avec l'historique récent (opus)
+│   │   │   ├── pr-migration-reviewer.md # relecteur migrations de schéma
 │   │   │   └── pr-finding-verifier.md  # vérificateur des commentaires (opus)
 │   │   ├── references/
 │   │   │   └── config.md               # .claude/delivery-toolkit.json, partagé par les 5 skills
@@ -419,7 +422,7 @@ flegars-claude-code-marketplace/
 │   │   │   │   └── references/
 │   │   │   │       ├── review-format.md    # format interne neutre et chaîne de fichiers entre agents
 │   │   │   │       ├── review-rules.md     # socle commun à tous les relecteurs
-│   │   │   │       ├── axes/               # core.md, security.md, tests.md, spec.md, history.md : axes de chaque relecteur
+│   │   │   │       ├── axes/               # core.md, security.md, tests.md, spec.md, history.md, migration.md : axes de chaque relecteur
 │   │   │   │       ├── verification.md     # règles du vérificateur
 │   │   │   │       └── platforms.md        # contrat et matrice des adaptateurs
 │   │   │   ├── pull-request-insights/

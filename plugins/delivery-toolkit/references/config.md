@@ -11,8 +11,12 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
   "review": {
     "regression_window_days": 14,
     "max_inline_comments": 15,
-    "reviewers": ["security", "tests", "spec", "history"],
-    "specialist_min_lines": 50
+    "reviewers": ["security", "tests", "spec", "history", "migration"],
+    "specialist_min_lines": 50,
+    "migration": {
+      "database": "postgresql 15",
+      "large_tables": ["audit_log", { "table": "operation", "rows": "40M" }]
+    }
   },
   "insights": {
     "sensitive_paths": ["migrations/", "config/packages/security.yaml"],
@@ -51,7 +55,9 @@ lui, les valeurs par défaut s'appliquent et la plateforme est déduite du remot
 |---|---|---|
 | `regression_window_days` | `14` | Fenêtre de détection des correctifs et changements récents (questions de régression et `pr-history-reviewer`). `0` désactive la détection. |
 | `max_inline_comments` | `15` | Plafond de commentaires inline par exécution ; le surplus va dans la synthèse. |
-| `reviewers` | `["security", "tests", "spec", "history"]` | Relecteurs spécialisés autorisés sur ce repo. Le relecteur principal est toujours lancé ; un spécialiste retiré de la liste n'est jamais lancé automatiquement (`--reviewers` reste possible). `[]` revient au relecteur principal seul. |
+| `reviewers` | `["security", "tests", "spec", "history", "migration"]` | Relecteurs spécialisés autorisés sur ce repo. Le relecteur principal est toujours lancé ; un spécialiste retiré de la liste n'est jamais lancé automatiquement (`--reviewers` reste possible). `[]` revient au relecteur principal seul. Un repo qui fixe déjà cette liste sans `migration` ne reçoit pas `pr-migration-reviewer` : l'y ajouter. |
+| `migration.database` | détecté | Moteur et version de la base (`mysql 8.0`, `mariadb 10.11`, `postgresql 15`), prioritaire sur la détection dans le repo. `pr-migration-reviewer` adapte son jugement des verrous ; introuvable, ses commentaires de verrou restent des `question`. |
+| `migration.large_tables` | `[]` | Tables à traiter comme grosses par `pr-migration-reviewer` : nom seul ou `{ "table": …, "rows": "40M" }` (volume indicatif). Hors de cette liste, il estime la taille par heuristique et plafonne ses commentaires de verrou à `question`. |
 | `specialist_min_lines` | `50` | Lignes modifiées (ajouts + suppressions) en dessous desquelles `pr-test-reviewer` n'est lancé que si un test est supprimé ou modifié. N'affecte ni la sécurité (déclenchée par le contenu du diff) ni la conformité à l'US. |
 
 ## `insights` — `/pull-request-insights`
