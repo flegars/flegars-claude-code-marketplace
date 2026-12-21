@@ -164,7 +164,8 @@ def load_config(repo_root: Path) -> dict:
         if key in raw:
             config[key] = raw[key]
     config["review"].update(review)
-    config["review"]["migration"] = {**copy.deepcopy(DEFAULTS["review"]["migration"]), **review.get("migration", {})}
+    config["review"]["migration"] = {**copy.deepcopy(DEFAULTS["review"]["migration"]),
+                                     **review.get("migration", {})}
     config["insights"].update(insights)
     config["pull_request"].update(pull_request)
     config["deploy"].update(deploy)

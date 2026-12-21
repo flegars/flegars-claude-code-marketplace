@@ -10,8 +10,9 @@ AGENTS = {
     "tests": "pr-test-reviewer",
     "spec": "pr-spec-reviewer",
     "history": "pr-history-reviewer",
+    "migration": "pr-migration-reviewer",
 }
-SPECIALISTS = ("security", "tests", "spec", "history")
+SPECIALISTS = ("security", "tests", "spec", "history", "migration")
 
 CONFIG_EXTENSIONS = {".yaml", ".yml", ".xml", ".neon", ".toml", ".ini", ".conf"}
 CODE_EXTENSIONS = {".php", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".py", ".go", ".rb", ".java",
@@ -35,6 +36,22 @@ _SECURITY_CODE = re.compile(
     r"|#\[IsGranted|isGranted\s*\(|denyAccessUnlessGranted|@Security|#\[Security"
     r"|(password|secret|api[_-]?key|private[_-]?key|token)\s*[=:]",
     re.IGNORECASE)
+
+_MIGRATION_PATH = re.compile(r"(^|/)(migrations?|db/migrate|resources/db)/|\.sql$"
+                             r"|(^|/)changelog[^/]*\.(xml|ya?ml|json)$", re.IGNORECASE)
+
+# Le DDL n'est cherché que dans les lignes ajoutées, ancré sur un contexte de schéma : `$table->` seul est trop large.
+_SCHEMA_CODE = re.compile(
+    r"\b(CREATE|ALTER|DROP)\s+TABLE\b|\bCREATE\s+(UNIQUE\s+)?INDEX\b|\bDROP\s+INDEX\b|\bRENAME\s+COLUMN\b"
+    r"|Schema::(create|table|drop|rename)\b|\bextends\s+(AbstractMigration|Migration)\b",
+    re.IGNORECASE)
+
+_MAPPING_PATH = re.compile(r"\.orm\.(xml|ya?ml)$|(^|/)schema\.(xml|prisma)$")
+
+# Une colonne retirée du modèle compte autant qu'une colonne ajoutée : lignes ajoutées et supprimées.
+_MAPPING_CODE = re.compile(
+    r"[#@]\[?ORM\\(Column|Table|Index|UniqueConstraint|JoinColumn|JoinTable|Id|ManyToOne|OneToMany|ManyToMany"
+    r"|OneToOne|Embedded)\b|@(Column|Table|JoinColumn)\s*\(")
 
 
 def is_test(path: str) -> bool:
@@ -65,6 +82,35 @@ def _added_lines(diff_text: str) -> dict[str, list[str]]:
         elif line.startswith("+") and current is not None:
             added.setdefault(current, []).append(line[1:])
     return added
+
+
+def _touched_lines(diff_text: str) -> dict[str, list[str]]:
+    touched: dict[str, list[str]] = {}
+    current = None
+    for line in diff_text.splitlines():
+        if line.startswith("+++ "):
+            current = strip_prefix(line[4:])
+        elif line.startswith("--- "):
+            continue
+        elif line[:1] in ("+", "-") and current is not None:
+            touched.setdefault(current, []).append(line[1:])
+    return touched
+
+
+def _migration_reason(files: dict[str, FileDiff], diff_text: str) -> str | None:
+    migrations = sorted(p for p in files if _MIGRATION_PATH.search(p))
+    if migrations:
+        return f"migration modifiée : {migrations[0]}"
+    added = _added_lines(diff_text)
+    for path in sorted(p for p in files if is_code(p)):
+        if any(_SCHEMA_CODE.search(line) for line in added.get(path, [])):
+            return f"SQL de schéma ajouté dans {path}"
+    touched = _touched_lines(diff_text)
+    for path in sorted(files):
+        mapped = is_code(path) and any(_MAPPING_CODE.search(line) for line in touched.get(path, []))
+        if mapped or _MAPPING_PATH.search(path):
+            return f"mapping modifié sans migration : {path}"
+    return None
 
 
 def _security_reason(files: dict[str, FileDiff], diff_text: str, sensitive_paths: list[str]) -> str | None:
@@ -130,4 +176,8 @@ def select(files: dict[str, FileDiff], context: dict, config: dict, forced: list
             reasons["tests"] = reason
     if "history" in enabled and context.get("recent_changes"):
         reasons["history"] = _history_reason(context["recent_changes"])
+    if "migration" in enabled:
+        reason = _migration_reason(files, context["diff"])
+        if reason:
+            reasons["migration"] = reason
     return [{"name": name, "agent": AGENTS[name], "reason": reasons[name]} for name in AGENTS if name in reasons]
