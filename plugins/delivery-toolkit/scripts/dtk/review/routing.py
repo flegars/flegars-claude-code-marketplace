@@ -86,18 +86,20 @@ def _added_lines(diff_text: str) -> dict[str, list[str]]:
 
 def _touched_lines(diff_text: str) -> dict[str, list[str]]:
     touched: dict[str, list[str]] = {}
-    current = None
+    current = old = None
     for line in diff_text.splitlines():
-        if line.startswith("+++ "):
-            current = strip_prefix(line[4:])
-        elif line.startswith("--- "):
-            continue
+        if line.startswith("--- "):
+            old = strip_prefix(line[4:])
+        elif line.startswith("+++ "):
+            # Fichier supprimé : `+++ /dev/null`, ses lignes appartiennent au chemin d'origine.
+            current = strip_prefix(line[4:]) or old
         elif line[:1] in ("+", "-") and current is not None:
             touched.setdefault(current, []).append(line[1:])
     return touched
 
 
 def _migration_reason(files: dict[str, FileDiff], diff_text: str) -> str | None:
+    files = {p: d for p, d in files.items() if not is_test(p)}
     migrations = sorted(p for p in files if _MIGRATION_PATH.search(p))
     if migrations:
         return f"migration modifiée : {migrations[0]}"

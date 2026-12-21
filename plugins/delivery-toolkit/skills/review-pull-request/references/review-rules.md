@@ -1,7 +1,7 @@
 # Règles de review — socle commun
 
 Règles appliquées par **tous** les relecteurs (`pr-reviewer`, `pr-security-reviewer`, `pr-test-reviewer`,
-`pr-spec-reviewer`, `pr-history-reviewer`). Elles valent quel que soit l'hébergement du code. Chaque relecteur lit ensuite son propre
+`pr-spec-reviewer`, `pr-history-reviewer`, `pr-migration-reviewer`). Elles valent quel que soit l'hébergement du code. Chaque relecteur lit ensuite son propre
 fichier d'axes dans `axes/`.
 
 ## 1. Sources de règles : les CLAUDE.md du repo relu
@@ -20,7 +20,7 @@ fichier d'axes dans `axes/`.
 ## 2. Périmètre de chaque relecteur
 
 - Chaque relecteur ne commente **que son axe**. Les autres relecteurs lancés sur la même PR sont listés dans
-  `context.reviewers` (`core`, `security`, `tests`, `spec`, `history`) : ce qui relève de leur axe leur revient.
+  `context.reviewers` (`core`, `security`, `tests`, `spec`, `history`, `migration`) : ce qui relève de leur axe leur revient.
 - Les doublons entre relecteurs sont fusionnés par le plugin, puis arbitrés par la vérification : inutile de
   les éviter à tout prix, mais ne pas sortir de son axe pour « couvrir » un autre relecteur.
 - Seul `pr-spec-reviewer` remplit `summary.us`. Les autres laissent `summary.us` à `{ "found": false }`.

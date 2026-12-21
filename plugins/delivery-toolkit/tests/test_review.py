@@ -333,6 +333,16 @@ class RoutingTest(unittest.TestCase):
         both = file_diff("src/Entity/Invoice.php", [column]) + file_diff("migrations/Version2.php", ["x"])
         self.assertEqual(routed(both)["migration"]["reason"], "migration modifiée : migrations/Version2.php")
 
+    def test_migration_on_deleted_entity_file(self):
+        diff = ("diff --git a/src/Entity/Invoice.php b/src/Entity/Invoice.php\ndeleted file mode 100644\n"
+                "--- a/src/Entity/Invoice.php\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-#[ORM\\Table(name: 'invoice')]\n"
+                "-class Invoice {}\n")
+        self.assertEqual(routed(diff)["migration"]["reason"], "mapping modifié sans migration : src/Entity/Invoice.php")
+
+    def test_migration_ignores_test_files(self):
+        self.assertNotIn("migration", routed(file_diff("tests/fixtures/invoices.sql", ["INSERT INTO t VALUES (1);"])))
+        self.assertNotIn("migration", routed(file_diff("tests/Functional/BaseTest.php", ["CREATE TABLE t (id INT);"])))
+
     def test_migration_disabled_or_forced(self):
         diff = file_diff("migrations/V1.php", ["x"])
         self.assertNotIn("migration", routed(diff, review={"reviewers": ["security", "tests", "spec", "history"]}))
