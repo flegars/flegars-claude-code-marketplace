@@ -12,8 +12,9 @@ DEFAULTS = {
     "review": {
         "regression_window_days": 14,
         "max_inline_comments": 15,
-        "reviewers": ["security", "tests", "spec", "history"],
+        "reviewers": ["security", "tests", "spec", "history", "migration"],
         "specialist_min_lines": 50,
+        "migration": {"database": None, "large_tables": []},
     },
     "insights": {
         "sensitive_paths": [],
@@ -36,6 +37,8 @@ DEFAULTS = {
 
 ENVIRONMENT_KEYS = {"name", "github_environment", "tag_pattern", "sentry_environment"}
 SENTRY_KEYS = {"org", "project"}
+MIGRATION_KEYS = {"database", "large_tables"}
+LARGE_TABLE_KEYS = {"table", "rows"}
 
 
 class ConfigError(Exception):
@@ -91,6 +94,27 @@ def _check_reviewers(review: dict) -> None:
         raise ConfigError(f"review.reviewers doit être une liste parmi : {', '.join(allowed)}.")
 
 
+def _check_migration(review: dict) -> None:
+    migration = review.get("migration", {})
+    if not isinstance(migration, dict):
+        raise ConfigError("review.migration doit être un objet JSON.")
+    _check_keys(migration, MIGRATION_KEYS, "review.migration")
+    if migration.get("database") is not None and not isinstance(migration["database"], str):
+        raise ConfigError("review.migration.database doit être une chaîne (ex. `postgresql 15`).")
+    tables = migration.get("large_tables", [])
+    if not isinstance(tables, list):
+        raise ConfigError("review.migration.large_tables doit être une liste.")
+    for table in tables:
+        if isinstance(table, str) and table:
+            continue
+        if not isinstance(table, dict) or not isinstance(table.get("table"), str) or not table["table"]:
+            raise ConfigError("Chaque entrée de review.migration.large_tables doit être un nom de table "
+                              "ou un objet avec un `table`.")
+        _check_keys(table, LARGE_TABLE_KEYS, f"review.migration.large_tables ({table['table']})")
+        if not isinstance(table.get("rows", ""), str):
+            raise ConfigError("review.migration.large_tables[].rows doit être une chaîne (ex. `40M`).")
+
+
 def _read_raw(repo_root: Path) -> dict | None:
     path = repo_root / CONFIG_RELATIVE_PATH
     if not path.is_file():
@@ -119,6 +143,7 @@ def load_config(repo_root: Path) -> dict:
     for key in ("regression_window_days", "max_inline_comments", "specialist_min_lines"):
         _positive_int(review, key)
     _check_reviewers(review)
+    _check_migration(review)
     insights = _check_section(raw, "insights")
     _positive_int(insights, "re_review_threshold_lines")
     if not isinstance(insights.get("sensitive_paths", []), list):
@@ -139,6 +164,7 @@ def load_config(repo_root: Path) -> dict:
         if key in raw:
             config[key] = raw[key]
     config["review"].update(review)
+    config["review"]["migration"] = {**copy.deepcopy(DEFAULTS["review"]["migration"]), **review.get("migration", {})}
     config["insights"].update(insights)
     config["pull_request"].update(pull_request)
     config["deploy"].update(deploy)
