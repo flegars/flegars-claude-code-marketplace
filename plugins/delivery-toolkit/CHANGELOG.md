@@ -4,6 +4,25 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement
 
 Le plugin s'appelait `pr-reviewer` jusqu'à la 2.0.0.
 
+## [4.3.0] — 2026-12-21
+
+### Ajouté
+
+- **Relecteur `pr-migration-reviewer`** : lancé quand le diff modifie une migration (`migrations/`,
+  `database/migrations/`, `db/migrate/`, `*.sql`, changelog Liquibase…), ajoute du SQL de schéma dans du code,
+  ou modifie un mapping de modèle (Doctrine, Propel, Prisma, JPA) sans migration. Il juge le SQL réellement
+  exécuté, quel que soit le framework, selon le moteur et sa version : verrous sur les grosses tables,
+  expand/contract, perte de données, réversibilité, cohérence migration / modèle. Catégorie `migration`.
+  Axes : `references/axes/migration.md`.
+- Configuration `review.migration` : `database` (moteur et version) et `large_tables` (tables à traiter comme
+  grosses). Un verrou fondé sur une taille estimée ou un moteur introuvable reste une `question` ; le
+  vérificateur le contrôle.
+
+### Modifié
+
+- `migration` rejoint les relecteurs par défaut de `review.reviewers`. Un repo qui fixe déjà cette liste doit
+  l'y ajouter pour en profiter.
+
 ## [4.2.0] — 2026-12-11
 
 ### Ajouté

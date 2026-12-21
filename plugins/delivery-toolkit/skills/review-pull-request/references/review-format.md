@@ -7,7 +7,7 @@ des adaptateurs.
 Enchaînement des fichiers dans le dossier de travail :
 
 ```
-agent-review.<relecteur>.json   (un par relecteur : core, security, tests, spec, history)
+agent-review.<relecteur>.json   (un par relecteur : core, security, tests, spec, history, migration)
         │  review.py merge
         ▼
 candidates.json                 (fusion + dédoublonnage, un id par candidat)
@@ -66,7 +66,7 @@ review.json                     (format final, publié)
 | `line_start`, `line_end` | entiers ≥ 1 | Numéros de ligne **de la version visée par `side`**. `line_start = line_end` pour une seule ligne. Une plage doit rester dans **un seul hunk**. |
 | `side` | `RIGHT` \| `LEFT` | `RIGHT` = nouvelle version (cas normal). `LEFT` = ligne supprimée, numérotée dans l'ancienne version. |
 | `severity` | `bloquant` \| `important` \| `suggestion` \| `question` | Voir l'échelle ci-dessous. |
-| `category` | `rule` \| `duplication` \| `reuse` \| `interface` \| `security` \| `tests` \| `history` \| `us_coverage` \| `us_scope` \| `generic` | Limitée à celles de l'axe du relecteur (`axes/<relecteur>.md`). `regression` est réservé au script de détection : ne pas l'utiliser. Un commentaire `history` cite au moins un SHA de commit dans `evidence`. |
+| `category` | `rule` \| `duplication` \| `reuse` \| `interface` \| `security` \| `tests` \| `history` \| `migration` \| `us_coverage` \| `us_scope` \| `generic` | Limitée à celles de l'axe du relecteur (`axes/<relecteur>.md`). `regression` est réservé au script de détection : ne pas l'utiliser. Un commentaire `history` cite au moins un SHA de commit dans `evidence`. |
 | `body.problem` | texte | Le problème, en une ou deux phrases. |
 | `body.justification` | texte | Règle CLAUDE.md, fichier existant ou commit cité. Jamais « bonne pratique » sans source. |
 | `body.proposal` | texte | Proposition concrète, idéalement un snippet prêt à coller. |

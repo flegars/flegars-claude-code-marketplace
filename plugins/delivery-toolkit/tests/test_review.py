@@ -134,6 +134,9 @@ class ReviewTest(unittest.TestCase):
             review_of([comment(category="history")])
         self.assertEqual(len(review_of([{**comment(category="history"), "evidence": ["commit abc1234"]}])["comments"]), 1)
 
+    def test_migration_category_is_valid(self):
+        self.assertEqual(review_of([comment(category="migration")])["comments"][0]["category"], "migration")
+
     def test_history_comment_replaces_the_automatic_regression_question(self):
         raw = {"comments": [{**comment(start=2, end=3, category="history", severity="important"),
                              "evidence": ["abc1234"]}], "summary": {}}
@@ -304,6 +307,46 @@ class RoutingTest(unittest.TestCase):
         self.assertEqual([(r["name"], r["reason"]) for r in selected],
                          [("core", "toujours lancé"), ("history", "1 commit(s) récent(s) sur les zones voisines")])
         self.assertEqual(list(routed(diff, forced=["history"])), ["core"])
+
+    def test_migration_on_path_or_schema_code(self):
+        for path in ("migrations/Version20261221.php", "database/migrations/2026_12_21_create_x.php",
+                     "db/migrate/20261221_add.rb", "src/Migrations/Version1.php", "db/V3__add_index.sql",
+                     "resources/db/changelog-master.xml", "sql/schema.sql"):
+            self.assertEqual(routed(file_diff(path, ["x"]))["migration"]["reason"], f"migration modifiée : {path}")
+        selected = routed(file_diff("src/Repo/Setup.php", ["$this->addSql('ALTER TABLE invoice ADD total INT');"]))
+        self.assertEqual(selected["migration"]["reason"], "SQL de schéma ajouté dans src/Repo/Setup.php")
+        self.assertIn("migration", routed(file_diff("app/Install.php", ["Schema::table('users', function ($t) {"])))
+        self.assertNotIn("migration", routed(file_diff("src/Grid.php", ["$table->render();"])))
+        self.assertNotIn("migration", routed(file_diff("src/Money.php", ["return $a + $b;"])))
+        self.assertNotIn("migration", routed(file_diff("docs/guide.md", ["ALTER TABLE x ADD y INT;"])))
+
+    def test_migration_on_mapping_without_migration(self):
+        column = "#[ORM\\Column(type: 'string', length: 64)]"
+        self.assertEqual(routed(file_diff("src/Entity/Invoice.php", [column]))["migration"]["reason"],
+                         "mapping modifié sans migration : src/Entity/Invoice.php")
+        self.assertIn("migration", routed(file_diff("src/Entity/Invoice.php", [], deleted=[column])))
+        self.assertIn("migration", routed(file_diff("src/Entity/Invoice.php", [" * @ORM\\Column(type=\"string\")"])))
+        self.assertIn("migration", routed(file_diff("config/doctrine/Invoice.orm.xml", ["x"])))
+        self.assertIn("migration", routed(file_diff("prisma/schema.prisma", ["x"])))
+        self.assertIn("migration", routed(file_diff("src/main/java/Invoice.java", ['@Column(name = "total")'])))
+        self.assertNotIn("migration", routed(file_diff("src/Entity/Invoice.php", [" * @ORM\\"])))
+        both = file_diff("src/Entity/Invoice.php", [column]) + file_diff("migrations/Version2.php", ["x"])
+        self.assertEqual(routed(both)["migration"]["reason"], "migration modifiée : migrations/Version2.php")
+
+    def test_migration_on_deleted_entity_file(self):
+        diff = ("diff --git a/src/Entity/Invoice.php b/src/Entity/Invoice.php\ndeleted file mode 100644\n"
+                "--- a/src/Entity/Invoice.php\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-#[ORM\\Table(name: 'invoice')]\n"
+                "-class Invoice {}\n")
+        self.assertEqual(routed(diff)["migration"]["reason"], "mapping modifié sans migration : src/Entity/Invoice.php")
+
+    def test_migration_ignores_test_files(self):
+        self.assertNotIn("migration", routed(file_diff("tests/fixtures/invoices.sql", ["INSERT INTO t VALUES (1);"])))
+        self.assertNotIn("migration", routed(file_diff("tests/Functional/BaseTest.php", ["CREATE TABLE t (id INT);"])))
+
+    def test_migration_disabled_or_forced(self):
+        diff = file_diff("migrations/V1.php", ["x"])
+        self.assertNotIn("migration", routed(diff, review={"reviewers": ["security", "tests", "spec", "history"]}))
+        self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["migration"])), ["core", "migration"])
 
     def test_forced_spec_needs_a_linked_item(self):
         self.assertEqual(list(routed(file_diff("a.md", ["x"]), forced=["spec"])), ["core"])

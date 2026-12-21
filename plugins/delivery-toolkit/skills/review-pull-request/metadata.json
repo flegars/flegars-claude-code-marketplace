@@ -1,8 +1,8 @@
 {
   "name": "review-pull-request",
   "displayName": "Review PR",
-  "description": "Review de code d'une PR / MR par une équipe de relecteurs spécialisés (principal, sécurité, tests, conformité à l'US, cohérence avec l'historique récent) lancés selon le diff, avec vérification de chaque commentaire avant publication en inline, multi-plateforme (GitHub, Azure DevOps, GitLab) et mode local",
-  "version": "3.2.0",
+  "description": "Review de code d'une PR / MR par une équipe de relecteurs spécialisés (principal, sécurité, tests, migrations de schéma, conformité à l'US, cohérence avec l'historique récent) lancés selon le diff, avec vérification de chaque commentaire avant publication en inline, multi-plateforme (GitHub, Azure DevOps, GitLab) et mode local",
+  "version": "3.3.0",
   "author": {
     "name": "Florian Legars",
     "email": "legars.florian@gmail.com"
@@ -20,8 +20,9 @@
     "multi-agent",
     "security",
     "tests",
-    "git-history"
+    "git-history",
+    "database-migrations"
   ],
   "category": "Quality",
-  "updatedAt": "2026-12-11"
+  "updatedAt": "2026-12-21"
 }

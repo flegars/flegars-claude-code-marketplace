@@ -184,10 +184,20 @@ class ConfigTest(unittest.TestCase):
     def test_defaults_are_merged_per_section(self):
         config = self._load({"review": {"max_inline_comments": 5}, "insights": {"sensitive_paths": ["migrations/"]}})
         self.assertEqual(config["review"], {"regression_window_days": 14, "max_inline_comments": 5,
-                                            "reviewers": ["security", "tests", "spec", "history"],
-                                            "specialist_min_lines": 50})
+                                            "reviewers": ["security", "tests", "spec", "history", "migration"],
+                                            "specialist_min_lines": 50,
+                                            "migration": {"database": None, "large_tables": []}})
         self.assertEqual(config["insights"]["re_review_threshold_lines"], 30)
         self.assertEqual(DEFAULTS["review"]["max_inline_comments"], 15)
+
+    def test_migration_section_is_merged_with_defaults(self):
+        config = self._load({"review": {"migration": {"database": "mysql 8.0"}}})
+        self.assertEqual(config["review"]["migration"], {"database": "mysql 8.0", "large_tables": []})
+        config = self._load({"review": {"migration": {"large_tables": ["audit_log",
+                                                                        {"table": "operation", "rows": "40M"}]}}})
+        self.assertEqual(config["review"]["migration"]["large_tables"][1], {"table": "operation", "rows": "40M"})
+        self.assertEqual(DEFAULTS["review"]["migration"], {"database": None, "large_tables": []})
+        self.assertEqual(self._load({"review": {"reviewers": ["migration"]}})["review"]["reviewers"], ["migration"])
 
     def test_commit_section(self):
         config = self._load({"commit": {"long_lived_branches": ["trunk"]}})
@@ -202,6 +212,14 @@ class ConfigTest(unittest.TestCase):
         for payload in ({"review": {"regression_window_days": -1}},
                         {"review": {"reviewers": ["core"]}},
                         {"review": {"specialist_min_lines": -5}},
+                        {"review": {"migration": []}},
+                        {"review": {"migration": {"engine": "x"}}},
+                        {"review": {"migration": {"database": 8}}},
+                        {"review": {"migration": {"large_tables": "audit_log"}}},
+                        {"review": {"migration": {"large_tables": [""]}}},
+                        {"review": {"migration": {"large_tables": [{"rows": "1M"}]}}},
+                        {"review": {"migration": {"large_tables": [{"table": "t", "size": 1}]}}},
+                        {"review": {"migration": {"large_tables": [{"table": "t", "rows": 40}]}}},
                         {"insights": {"branch_pattern": "("}},
                         {"deploy": {"environments": [{"github_environment": "prod"}]}},
                         {"deploy": {"environments": [{"name": "prod", "url": "x"}]}},

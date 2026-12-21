@@ -6,7 +6,7 @@ from .diff import FileDiff, locate
 SCHEMA = "delivery-toolkit/review@3"
 SEVERITIES = ("bloquant", "important", "suggestion", "question")
 CATEGORIES = ("rule", "duplication", "reuse", "interface", "security", "tests", "regression", "history",
-              "us_coverage", "us_scope", "generic")
+              "migration", "us_coverage", "us_scope", "generic")
 SIDES = ("RIGHT", "LEFT")
 _SHA = re.compile(r"\b[0-9a-f]{7,40}\b")
 
