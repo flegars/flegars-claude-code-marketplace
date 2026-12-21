@@ -28,7 +28,11 @@ Un commentaire est gardé seulement si le vérificateur n'a pas réussi à le r�
    vérifier qu'il a bien établi ce que le commentaire lui prête, puis que les lignes de la PR s'y opposent
    vraiment. Écarter si le commit n'a pas de lien fonctionnel avec ces lignes, ou si le titre ou la
    description de la PR assume l'écart.
-6. **La proposition tient** : elle corrige le problème sans en créer un autre, et ce qu'elle réutilise existe.
+6. **Le contexte de migration est établi** (catégorie `migration`) : relire la source du moteur et de la taille
+   de table invoqués (`config.review.migration` ou fichier cité) et vérifier que le comportement de verrou
+   affirmé correspond bien à ce moteur et à cette version. Tout problème de verrou fondé sur une taille ou un
+   moteur non établis : `downgrade` en `question`.
+7. **La proposition tient** : elle corrige le problème sans en créer un autre, et ce qu'elle réutilise existe.
    Une proposition fausse sur un problème réel : `keep`, et le signaler dans `reason`.
 
 ## Décisions

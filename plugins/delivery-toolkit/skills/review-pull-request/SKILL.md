@@ -1,8 +1,8 @@
 ---
 name: review-pull-request
-description: "Review de code d'une Pull Request / Merge Request : relève des problèmes concrets en commentaires inline (sévérité, justification, proposition), poste une synthèse unique mise à jour à chaque passage, sans jamais approuver ni noter. Équipe de relecteurs lancés en parallèle selon le diff (principal toujours ; sécurité, tests et conformité à l'US quand le diff le justifie), fusion des doublons puis vérification indépendante de chaque commentaire avant publication. Applique les CLAUDE.md du repo relu, confronte le diff aux US rattachées, relève les changements qui annulent, contournent ou modifient un comportement récemment changé. GitHub (et GitHub Enterprise), Azure DevOps et GitLab via leur CLI officielle (gh, az, glab) ; mode local universel (rapport Markdown + JSON) pour toute autre plateforme ou sans authentification ; --dry-run montre le payload natif sans rien poster. Déclencher quand l'utilisateur dit : /review-pull-request, 'review cette PR', 'review cette MR', 'fais une review', 'relis ma branche', 'review en local', 'dry-run de la review', ou fournit une URL de PR GitHub / Azure DevOps ou de MR GitLab."
+description: "Review de code d'une Pull Request / Merge Request : relève des problèmes concrets en commentaires inline (sévérité, justification, proposition), poste une synthèse unique mise à jour à chaque passage, sans jamais approuver ni noter. Équipe de relecteurs lancés en parallèle selon le diff (principal toujours ; sécurité, tests, migrations de schéma et conformité à l'US quand le diff le justifie), fusion des doublons puis vérification indépendante de chaque commentaire avant publication. Applique les CLAUDE.md du repo relu, confronte le diff aux US rattachées, relève les changements qui annulent, contournent ou modifient un comportement récemment changé. GitHub (et GitHub Enterprise), Azure DevOps et GitLab via leur CLI officielle (gh, az, glab) ; mode local universel (rapport Markdown + JSON) pour toute autre plateforme ou sans authentification ; --dry-run montre le payload natif sans rien poster. Déclencher quand l'utilisateur dit : /review-pull-request, 'review cette PR', 'review cette MR', 'fais une review', 'relis ma branche', 'review en local', 'dry-run de la review', ou fournit une URL de PR GitHub / Azure DevOps ou de MR GitLab."
 user_invocable: true
-argument-hint: "[url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history] [--quick] [--dry-run] [--request-changes]"
+argument-hint: "[url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history,migration] [--quick] [--dry-run] [--request-changes]"
 ---
 
 # Review PR
@@ -22,6 +22,7 @@ fusion, application des verdicts, publication), les agents relisent.
 | `pr-test-reviewer` | Comportements sans test, tests affaiblis | test touché, ou diff de production assez gros |
 | `pr-spec-reviewer` | Critères d'acceptation, périmètre de l'US | US / issue rattachée |
 | `pr-history-reviewer` | Annulation, contournement, réintroduction ou propagation incomplète d'un comportement récemment changé | commit récent sur les zones ou fichiers touchés |
+| `pr-migration-reviewer` | Verrous, expand/contract, perte de données, réversibilité, cohérence migration / modèle | migration, SQL de schéma, ou mapping modifié sans migration dans le diff |
 | `pr-finding-verifier` | Réfute chaque commentaire avant publication | dès qu'il y a un commentaire à vérifier |
 
 ```
@@ -31,7 +32,7 @@ REVIEW="${CLAUDE_PLUGIN_ROOT}/scripts/review.py"
 ## Arguments
 
 ```
-/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history] [--quick] [--dry-run] [--request-changes]
+/review-pull-request [url|numéro|branche] [--platform github|ado|gitlab|local] [--base <branche>] [--reviewers core,security,tests,spec,history,migration] [--quick] [--dry-run] [--request-changes]
 ```
 
 | Argument | Effet |
